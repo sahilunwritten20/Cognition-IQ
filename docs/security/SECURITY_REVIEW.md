@@ -21,6 +21,9 @@ evidence exists and a human reviewer has signed it.
 | Audit log is append-only (no write API) and contains no secrets | `monitor.test.ts`, `e2e.test.ts` step 11 |
 | Protective headers (Helmet), `no-store` on API responses | `security.test.ts` |
 | The whole flow works with real logins across all roles | `e2e.test.ts` |
+| Client: no HTML injection or dynamic code, storage touched only by one helper and never holding a token, only the released-results screen knows an answer key, all requests through one HTTP client | `client/tests/static.test.ts` |
+| Client autosave never loses an answer (cumulative requests, sequence numbers, retries, two-tab conflict, time-up, lost session) and the HTTP layer refreshes tokens safely | `client/tests/autosave.test.ts`, `http.test.ts`, `backup.test.ts` |
+| Which address is "the client" (per-IP limits and audit IPs) follows `TRUST_PROXY_HOPS` | `security.test.ts` |
 
 ## Enforced by CI / configuration
 - `npm audit --omit=dev --audit-level=high` on every pull request and every Monday (`.github/workflows/security.yml`).
@@ -37,8 +40,9 @@ evidence exists and a human reviewer has signed it.
 4. **Secrets**: a secret manager in staging/production, rotation procedure, `TWO_FACTOR_ENCRYPTION_KEY` backed up (losing it makes every
    enrolled 2FA secret and every unexported import password unusable). Nothing from this repository's `.env.example` is used in production.
 5. **Backups**: encrypted, restore drill with recorded RTO/RPO (Phase 12).
-6. **Web app review (Phase 11, once the client exists)**: render question text as plain text only (never HTML), no answer keys in client state,
-   CSP for the client origin, dependency review of the front end, Playwright end-to-end tests, accessibility checks.
+6. **Web app review (Phase 11)**: the plain-text rendering and no-key-in-the-exam-screen rules are now enforced by tests. STILL OPEN: the strict CSP applied at the
+   reverse proxy (`docs/operations/DEPLOY-CLIENT.md`), a front-end dependency review, **Playwright end-to-end tests**, and an accessibility audit with real assistive
+   technology (`docs/operations/STUDENT_APP_QA.md`, section F).
 7. **Monitoring and alerting** for SEV-1/SEV-2 conditions (failed grading, sweeper not running, error rate, Redis/Mongo health).
 8. **Operations**: two SUPER_ADMIN accounts, the recovery runbook rehearsed, named incident contacts, deployment freeze during exams.
 9. **Load and recovery testing** (Phase 12): the k6 scripts, verifier and restore check exist (`docs/operations/LOAD_TESTING.md`, `BACKUP_RESTORE.md`); **the measured results are still OPEN**: run them on staging and fill in the report.

@@ -1,7 +1,7 @@
 # Cognition IQ
 
 Secure college-wide quiz and exam platform. See the Master Execution Guide v2.0 for the plan.
-Status: **Step 10 - load testing and recovery drills** (k6 scenarios, answer-durability verifier, backup/restore integrity check).
+Status: **Step 11 - student web app** (sign-in, exam with autosave and a device copy, results). Teacher and admin screens: Steps 12-13.
 
 ## Prerequisites
 Node 20+, Docker (for local MongoDB + Redis). The first `npm test` downloads a MongoDB binary
@@ -28,8 +28,13 @@ Keep **two** SUPER_ADMIN accounts (create the second from the admin API). Lost a
 password? See `docs/operations/RUNBOOK-admin-recovery.md`.
 
 ## Hosting layout
-Serve the client and API from the same site (for example `app.college.edu` and `api.college.edu`) or one
-origin; cookies are `SameSite=Strict`. Outside development use https and `COOKIE_SECURE=true`.
+The web app calls the API at `/api/v1` **on its own origin**, so serve both from ONE address through a reverse proxy (cookies are
+`SameSite=Strict`). In development the Vite proxy does it. Outside development use https, `COOKIE_SECURE=true` and set
+`TRUST_PROXY_HOPS` to the number of proxies in front of the API. Full guide with an Nginx example: `docs/operations/DEPLOY-CLIENT.md`.
+
+## Student web app
+Architecture, what happens in every failure (refresh, outage, extension, two tabs, time up): `docs/architecture/STUDENT_APP.md`.
+Manual checklist to run before the pilot: `docs/operations/STUDENT_APP_QA.md`. Client tests: `npm test -w client`.
 
 ## Importing students
 1. Download the template, fill it (only these columns are accepted: `loginId,name,rollNo,departmentCode,classCode,divisionName`).

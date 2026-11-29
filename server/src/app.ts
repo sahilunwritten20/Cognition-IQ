@@ -13,12 +13,15 @@ export interface AppDeps {
   checks: HealthChecks;
   /** Mounts feature routers on /api/v1 (see modules/index.ts). Omitted in infrastructure-only tests. */
   mount?: (v1: Router) => void;
+  /** How many reverse proxies / load balancers sit between the internet and this process (default 1). Decides what req.ip is. */
+  trustProxyHops?: number;
 }
 
-export function createApp({ logger, clientOrigin, checks, mount }: AppDeps) {
+export function createApp({ logger, clientOrigin, checks, mount, trustProxyHops = 1 }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // behind one load balancer; adjust to your hosting so req.ip is the client
+  // req.ip drives the per-IP rate limits and the audit log: it must be the real client, so this MUST match the number of proxies in front.
+  app.set('trust proxy', trustProxyHops);
 
   app.use(requestId);
   app.use(
