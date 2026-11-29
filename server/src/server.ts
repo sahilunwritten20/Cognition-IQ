@@ -39,6 +39,7 @@ async function main() {
     clientOrigin: env.CLIENT_ORIGIN,
     checks: { mongo: isDatabaseReady, redis: () => isRedisReady(redis) },
     mount: modules.mount,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
   });
 
   const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));

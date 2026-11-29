@@ -267,3 +267,33 @@ describe('abuse limits', () => {
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
   });
 });
+
+// ================================================================= WHICH ADDRESS IS "THE CLIENT"?
+describe('trusted proxy hops decide the client address (per-IP limits and the audit log depend on it)', () => {
+  const ipSeenBy = async (hops: number, forwarded: string) => {
+    const app = createApp({
+      logger: createLogger('silent'),
+      clientOrigin: CLIENT_ORIGIN,
+      checks: { mongo: async () => true, redis: async () => true },
+      trustProxyHops: hops,
+      mount: (v1) => {
+        v1.get('/whoami', (req, res) => {
+          res.json({ ip: req.ip });
+        });
+      },
+    });
+    return (await request(app).get('/api/v1/whoami').set('X-Forwarded-For', forwarded)).body.ip as string;
+  };
+
+  it('with one trusted proxy the LAST forwarded address is the client; a forged first value is ignored', async () => {
+    expect(await ipSeenBy(1, '6.6.6.6, 203.0.113.9')).toBe('203.0.113.9');
+  });
+
+  it('with two trusted proxies the second-last address is the client', async () => {
+    expect(await ipSeenBy(2, '6.6.6.6, 203.0.113.9, 10.0.0.2')).toBe('203.0.113.9');
+  });
+
+  it('with none, the header is not trusted at all', async () => {
+    expect(await ipSeenBy(0, '6.6.6.6')).not.toBe('6.6.6.6');
+  });
+});

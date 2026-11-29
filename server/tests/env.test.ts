@@ -70,6 +70,14 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, MONITOR_STALL_SECONDS: '901' })).toThrow(/MONITOR_STALL_SECONDS/);
   });
 
+  it('TRUST_PROXY_HOPS defaults to 1 and is bounded', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBe(1);
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '0' }).TRUST_PROXY_HOPS).toBe(0);
+    expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS: '6' })).toThrow(/TRUST_PROXY_HOPS/);
+    expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
+  });
+
   it('LOAD_TEST_MODE defaults off and is refused in production; the pool size is bounded', () => {
     expect(parseEnv(valid).LOAD_TEST_MODE).toBe(false);
     expect(parseEnv({ ...valid, NODE_ENV: 'staging', COOKIE_SECURE: 'true', CLIENT_ORIGIN: 'https://staging.college.edu', LOAD_TEST_MODE: 'true' }).LOAD_TEST_MODE).toBe(true);
