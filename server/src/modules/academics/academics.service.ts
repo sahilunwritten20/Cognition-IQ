@@ -36,7 +36,7 @@ import type { z } from 'zod';
 import type * as S from './academics.schemas';
 
 export type ArchiveKind = 'department' | 'year' | 'class' | 'division' | 'subject';
-type Q<T extends z.ZodTypeAny> = z.output<T>;
+type Q<T extends z.ZodType> = z.output<T>;
 
 const pageOf = <T>(items: T[], q: { page: number; pageSize: number }, total: number) => ({
   items,
