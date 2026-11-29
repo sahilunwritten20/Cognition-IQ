@@ -42,13 +42,17 @@ const schema = z
     MONITOR_STALL_SECONDS: z.coerce.number().int().min(15).max(900).default(90),
     // Load testing only: relaxes the PER-IP login/registration limits, because one load generator looks like one IP.
     // Per-user limits (exam endpoints, 2FA, access codes) are NOT relaxed. Refused in production.
-    LOAD_TEST_MODE: boolString.default('false'),
+    LOAD_TEST_MODE: boolString.default(false),
     // MongoDB connection pool per process. Raise only if the load test shows queueing for connections.
     MONGODB_MAX_POOL_SIZE: z.coerce.number().int().min(5).max(500).default(100),
     // Reverse proxies / load balancers between the internet and the API. Too low: every user shares one IP and the per-IP limits lock the
     // college out. Too high: a client can forge its IP with X-Forwarded-For. Count them (e.g. Nginx only = 1; cloud LB + Nginx = 2).
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+<<<<<<< HEAD
     COOKIE_SECURE: boolString.default('false'),
+=======
+    COOKIE_SECURE: boolString.default(false),
+>>>>>>> 41674832158ffbd2232625e55d59f38865ff7691
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {
