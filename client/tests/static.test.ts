@@ -34,8 +34,19 @@ describe('client security guards', () => {
     expect(/token/i.test(backup)).toBe(false); // the device copy holds answers and the exam text, never credentials
   });
 
-  it('the exam screen and the autosave engine never handle an answer key (only the released review does)', () => {
-    expect(filesMatching(/correctOptionId/)).toEqual(['core/types.ts', 'pages/ResultsPages.tsx']);
+  it('student-facing code never handles an answer key: only the teacher modules and the released-results review may', () => {
+    const allowed = (f: string) => f.startsWith('pages/teacher/') || ['core/types.ts', 'core/teacherTypes.ts', 'core/questionForm.ts', 'core/regrade.ts', 'pages/ResultsPages.tsx'].includes(f);
+    expect(filesMatching(/correctOptionId/).filter((f) => !allowed(f))).toEqual([]);
+    // ...and in particular never the exam path itself:
+    for (const f of ['pages/ExamPage.tsx', 'core/autosave.ts', 'core/backup.ts', 'pages/QuizListPage.tsx', 'pages/QuizStartPage.tsx', 'app/bootstrap.ts']) {
+      expect(filesMatching(/correctOptionId|answerKey/).includes(f), f).toBe(false);
+    }
+  });
+
+  it('teacher screens are loaded separately, so students never download them', () => {
+    const app = files.find((f) => f.rel === 'App.tsx')?.code ?? '';
+    expect(/lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/routes\/TeacherRoutes['"]\)/.test(app)).toBe(true);
+    expect(/from ['"]\.\/routes\/TeacherRoutes['"]/.test(app)).toBe(false);
   });
 
   it('every request goes through the one HTTP client (no stray fetch calls)', () => {

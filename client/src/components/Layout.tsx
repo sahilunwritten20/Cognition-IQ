@@ -22,11 +22,14 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
     main.current?.focus();
   }, [path]);
 
-  const nav = (to: string, label: string) => (
-    <Link to={to} className={path === to ? 'nav-link active' : 'nav-link'}>
-      {label}
-    </Link>
-  );
+  const nav = (to: string, label: string, prefixes: string[] = []) => {
+    const active = to === '/' ? path === '/' || (user?.role !== 'STUDENT' && path.startsWith('/quizzes')) : path === to || path.startsWith(`${to}/`) || prefixes.some((p) => path.startsWith(p));
+    return (
+      <Link to={to} className={active ? 'nav-link active' : 'nav-link'}>
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -38,8 +41,17 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
           <span className="brand">Cognition IQ</span>
           {!minimal && user ? (
             <nav aria-label="Main">
-              {nav('/', 'My quizzes')}
-              {nav('/results', 'My results')}
+              {user.role === 'STUDENT' ? (
+                <>
+                  {nav('/', 'My quizzes')}
+                  {nav('/results', 'My results')}
+                </>
+              ) : (
+                <>
+                  {nav('/', user.role === 'TEACHER' ? 'My quizzes' : 'Quizzes')}
+                  {user.role === 'TEACHER' ? nav('/questions', 'Question bank') : null}
+                </>
+              )}
             </nav>
           ) : null}
           {!minimal && user ? (
