@@ -1,7 +1,11 @@
 # Cognition IQ
 
 Secure college-wide quiz and exam platform. See the Master Execution Guide v2.0 for the plan.
+<<<<<<< HEAD
 Status: **Step 12 - teacher and HOD web app** (question bank, quiz builder, live monitor with recovery controls, results and corrections). Admin screens: Step 13.
+=======
+Status: **Step 11 - student web app** (sign-in, exam with autosave and a device copy, results). Teacher and admin screens: Steps 12-13.
+>>>>>>> 996e42f (fronetned)
 
 ## Prerequisites
 Node 20+, Docker (for local MongoDB + Redis). The first `npm test` downloads a MongoDB binary
@@ -32,9 +36,12 @@ The web app calls the API at `/api/v1` **on its own origin**, so serve both from
 `SameSite=Strict`). In development the Vite proxy does it. Outside development use https, `COOKIE_SECURE=true` and set
 `TRUST_PROXY_HOPS` to the number of proxies in front of the API. Full guide with an Nginx example: `docs/operations/DEPLOY-CLIENT.md`.
 
+<<<<<<< HEAD
 ## Teacher and HOD web app
 Screens, rules and the correction flow: `docs/architecture/TEACHER_APP.md`. Manual checklist: `docs/operations/TEACHER_APP_QA.md`.
 
+=======
+>>>>>>> 996e42f (fronetned)
 ## Student web app
 Architecture, what happens in every failure (refresh, outage, extension, two tabs, time up): `docs/architecture/STUDENT_APP.md`.
 Manual checklist to run before the pilot: `docs/operations/STUDENT_APP_QA.md`. Client tests: `npm test -w client`.

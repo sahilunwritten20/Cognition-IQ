@@ -22,6 +22,7 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
     main.current?.focus();
   }, [path]);
 
+<<<<<<< HEAD
   const nav = (to: string, label: string, prefixes: string[] = []) => {
     const active = to === '/' ? path === '/' || (user?.role !== 'STUDENT' && path.startsWith('/quizzes')) : path === to || path.startsWith(`${to}/`) || prefixes.some((p) => path.startsWith(p));
     return (
@@ -30,6 +31,13 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
       </Link>
     );
   };
+=======
+  const nav = (to: string, label: string) => (
+    <Link to={to} className={path === to ? 'nav-link active' : 'nav-link'}>
+      {label}
+    </Link>
+  );
+>>>>>>> 996e42f (fronetned)
 
   return (
     <>
@@ -41,6 +49,7 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
           <span className="brand">Cognition IQ</span>
           {!minimal && user ? (
             <nav aria-label="Main">
+<<<<<<< HEAD
               {user.role === 'STUDENT' ? (
                 <>
                   {nav('/', 'My quizzes')}
@@ -52,6 +61,10 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
                   {user.role === 'TEACHER' ? nav('/questions', 'Question bank') : null}
                 </>
               )}
+=======
+              {nav('/', 'My quizzes')}
+              {nav('/results', 'My results')}
+>>>>>>> 996e42f (fronetned)
             </nav>
           ) : null}
           {!minimal && user ? (

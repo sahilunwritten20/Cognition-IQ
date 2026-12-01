@@ -135,6 +135,7 @@ nav[aria-label="Main"] { display: flex; gap: .25rem; flex: 1; }
   .spinner { animation: none; }
 }
 @media print { .topbar, .exam-actions, .navigator { display: none; } }
+<<<<<<< HEAD
 
 /* ------------------------------------------------------------------ teacher and HOD screens */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
@@ -196,3 +197,5 @@ fieldset legend { font-weight: 600; padding: 0 .3rem; }
 .dialog-intro { margin-bottom: .75rem; }
 .steps { padding-left: 1.2rem; }
 .secret { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; font-weight: 700; letter-spacing: .08em; background: var(--info-bg); border-radius: 8px; padding: .5rem .75rem; overflow-wrap: anywhere; }
+=======
+>>>>>>> 996e42f (fronetned)

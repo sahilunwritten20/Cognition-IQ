@@ -119,6 +119,7 @@ describe('http client', () => {
     expect(calls).toHaveLength(1);
   });
 
+<<<<<<< HEAD
   it('downloads text (a CSV export) as text, and still reports errors from the JSON envelope', async () => {
     const ok = make(() => new Response('a,b\n1,2\n', { status: 200, headers: { 'Content-Type': 'text/csv' } }));
     expect(await ok.http.request<string>('GET', '/quizzes/x/results/export', { as: 'text' })).toBe('a,b\n1,2\n');
@@ -127,6 +128,8 @@ describe('http client', () => {
     expect(e).toMatchObject({ status: 403, code: 'FORBIDDEN' });
   });
 
+=======
+>>>>>>> 996e42f (fronetned)
   it('restore() returns the session and publishes it through onSession', async () => {
     const { http } = make(() => json(200, session('fresh')));
     let seen = '';
