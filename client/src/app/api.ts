@@ -9,11 +9,11 @@ const enc = encodeURIComponent;
 export const api = {
   login: (loginId: string, password: string) => http.request<LoginBody>('POST', '/auth/login', { auth: false, body: { loginId, password } }),
   verifyTwoFactor: (challengeToken: string, code: string) => http.request<SessionBody>('POST', '/auth/2fa/verify', { auth: false, body: { challengeToken, code } }),
-<<<<<<< HEAD
+
   setupTwoFactor: () => http.request<{ secret: string; otpauthUrl: string }>('POST', '/auth/2fa/setup'),
   enableTwoFactor: (code: string) => http.request<void>('POST', '/auth/2fa/enable', { body: { code } }),
-=======
->>>>>>> 996e42f (fronetned)
+
+
   logout: () => http.request<void>('POST', '/auth/logout', { auth: false }),
   changePassword: (currentPassword: string, newPassword: string) => http.request<SessionBody>('POST', '/auth/change-password', { body: { currentPassword, newPassword } }),
 

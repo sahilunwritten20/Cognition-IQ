@@ -22,11 +22,11 @@ evidence exists and a human reviewer has signed it.
 | Protective headers (Helmet), `no-store` on API responses | `security.test.ts` |
 | The whole flow works with real logins across all roles | `e2e.test.ts` |
 | Client: no HTML injection or dynamic code, storage touched only by one helper and never holding a token, only the released-results screen knows an answer key, all requests through one HTTP client | `client/tests/static.test.ts` |
-<<<<<<< HEAD
+
 | Teacher code is a separate lazily loaded chunk (students never download it); only teacher modules may handle an answer key | `client/tests/static.test.ts` |
 | Teacher/HOD form rules, time-zone conversion, regrade request and monitor helpers | `client/tests/questionForm.test.ts`, `quizForm.test.ts`, `zoned.test.ts`, `teacherLogic.test.ts` |
-=======
->>>>>>> 996e42f (fronetned)
+
+
 | Client autosave never loses an answer (cumulative requests, sequence numbers, retries, two-tab conflict, time-up, lost session) and the HTTP layer refreshes tokens safely | `client/tests/autosave.test.ts`, `http.test.ts`, `backup.test.ts` |
 | Which address is "the client" (per-IP limits and audit IPs) follows `TRUST_PROXY_HOPS` | `security.test.ts` |
 

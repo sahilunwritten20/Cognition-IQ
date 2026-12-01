@@ -33,11 +33,10 @@ export interface RequestOptions {
   body?: unknown;
   /** false = no Authorization header and no automatic refresh (login, refresh itself). */
   auth?: boolean;
-<<<<<<< HEAD
+
   /** 'text' for downloads such as a CSV export (errors are still the JSON envelope). */
   as?: 'json' | 'text';
-=======
->>>>>>> 996e42f (fronetned)
+
 }
 
 /**
@@ -129,7 +128,6 @@ export class HttpClient {
         throw ctrl.signal.aborted ? new ApiError(0, 'TIMEOUT', 'The server took too long to answer.') : new ApiError(0, 'NETWORK', 'Cannot reach the server.');
       }
       if (res.status === 204) return undefined as T;
-<<<<<<< HEAD
       if (opts.as === 'text' && res.ok) {
         try {
           return (await res.text()) as T;
@@ -137,8 +135,8 @@ export class HttpClient {
           throw ctrl.signal.aborted ? new ApiError(0, 'TIMEOUT', 'The server took too long to answer.') : new ApiError(0, 'NETWORK', 'The download was interrupted.');
         }
       }
-=======
->>>>>>> 996e42f (fronetned)
+
+
       let data: unknown = null;
       try {
         data = await res.json();

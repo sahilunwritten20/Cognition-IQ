@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { lazy, Suspense, useEffect, useMemo } from 'react';
-=======
-import { useEffect, useMemo } from 'react';
->>>>>>> 996e42f (fronetned)
 import { AuthProvider, useAuth } from './app/AuthContext';
 import { navigate, usePath } from './app/router';
 import { safeStorage } from './app/storage';
@@ -17,15 +13,12 @@ import { QuizListPage } from './pages/QuizListPage';
 import { QuizStartPage } from './pages/QuizStartPage';
 import { ResultDetailPage, ResultsListPage } from './pages/ResultsPages';
 import { StaffPlaceholder } from './pages/StaffPlaceholder';
-<<<<<<< HEAD
+
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 
 // Teacher and HOD screens are a separate chunk: students never download them.
 const TeacherRoutes = lazy(() => import('./routes/TeacherRoutes'));
 
-=======
-
->>>>>>> 996e42f (fronetned)
 function Unreachable({ path }: { path: string }) {
   const auth = useAuth();
   const backup = useMemo(() => new BackupStore(safeStorage()), []);
@@ -78,7 +71,7 @@ function Screens() {
   if (auth.status === 'anon') return <LoginPage />;
 
   if (auth.pending.includes('change_password')) return <ChangePasswordPage />; // nothing else is reachable until it is done
-<<<<<<< HEAD
+
   if (auth.pending.includes('setup_2fa')) return <TwoFactorSetupPage />; // HOD and administrators must use two-factor sign-in
   if (auth.user?.role === 'TEACHER' || auth.user?.role === 'HOD') {
     return (
@@ -93,8 +86,7 @@ function Screens() {
       </Suspense>
     );
   }
-=======
->>>>>>> 996e42f (fronetned)
+
   if (auth.user?.role !== 'STUDENT') return <StaffPlaceholder />;
 
   if (path === '/' || path === '/login') return <QuizListPage />;
