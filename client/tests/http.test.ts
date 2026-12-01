@@ -119,6 +119,14 @@ describe('http client', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('downloads text (a CSV export) as text, and still reports errors from the JSON envelope', async () => {
+    const ok = make(() => new Response('a,b\n1,2\n', { status: 200, headers: { 'Content-Type': 'text/csv' } }));
+    expect(await ok.http.request<string>('GET', '/quizzes/x/results/export', { as: 'text' })).toBe('a,b\n1,2\n');
+    const bad = make(() => json(403, errBody('FORBIDDEN', 'Not allowed')));
+    const e = (await bad.http.request('GET', '/x', { as: 'text' }).catch((x: unknown) => x)) as ApiError;
+    expect(e).toMatchObject({ status: 403, code: 'FORBIDDEN' });
+  });
+
   it('restore() returns the session and publishes it through onSession', async () => {
     const { http } = make(() => json(200, session('fresh')));
     let seen = '';
