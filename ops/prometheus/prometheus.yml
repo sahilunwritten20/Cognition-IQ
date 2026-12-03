@@ -1,0 +1,25 @@
+# Example Prometheus configuration for Cognition IQ. Prometheus runs INSIDE the private network (never on the public internet) and
+# scrapes the API instances (and the worker) with the token from METRICS_TOKEN. Replace the addresses and the token.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['localhost:9093']
+
+scrape_configs:
+  - job_name: cognition-iq-api
+    metrics_path: /metrics
+    authorization: { type: Bearer, credentials_file: /etc/prometheus/cognition-iq-metrics-token }   # a file holding the token, readable only by Prometheus
+    static_configs:
+      - targets: ['10.0.0.11:4000', '10.0.0.12:4000']          # every API instance, directly (not through the public proxy)
+  - job_name: cognition-iq-worker
+    metrics_path: /metrics
+    authorization: { type: Bearer, credentials_file: /etc/prometheus/cognition-iq-metrics-token }
+    static_configs:
+      - targets: ['10.0.0.13:9464']                             # WORKER_METRICS_PORT of the worker process

@@ -1,11 +1,7 @@
 # Cognition IQ
 
 Secure college-wide quiz and exam platform. See the Master Execution Guide v2.0 for the plan.
-
-Status: **Step 12 - teacher and HOD web app** (question bank, quiz builder, live monitor with recovery controls, results and corrections). Admin screens: Step 13.
-
-Status: **Step 11 - student web app** (sign-in, exam with autosave and a device copy, results). Teacher and admin screens: Steps 12-13.
-
+Status: **Step 12 - teacher and HOD web app, quality gates and operations** (browser tests, monitoring and alerts, go-live tracker, pilot plan). Admin screens: Step 13.
 
 ## Prerequisites
 Node 20+, Docker (for local MongoDB + Redis). The first `npm test` downloads a MongoDB binary
@@ -36,10 +32,18 @@ The web app calls the API at `/api/v1` **on its own origin**, so serve both from
 `SameSite=Strict`). In development the Vite proxy does it. Outside development use https, `COOKIE_SECURE=true` and set
 `TRUST_PROXY_HOPS` to the number of proxies in front of the API. Full guide with an Nginx example: `docs/operations/DEPLOY-CLIENT.md`.
 
+## Go-live
+`docs/operations/GO-LIVE-READINESS.md` maps the guide's go/no-go checklist to evidence and shows what is still open; `docs/decisions/DECISION_REGISTER.md` is the one-page sign-off sheet;
+`docs/operations/PILOT-PLAN.md` is the pilot with its exit criteria. `scripts\verify-all.ps1` runs every automated check and writes one evidence file.
+
+## Monitoring
+Metrics, alert rules and what they mean: `docs/operations/MONITORING.md` (`METRICS_TOKEN` turns `GET /metrics` on; rules in `ops/prometheus/`).
+
+## Tests in a browser
+Logic, screen and browser tests, and the accessibility scan: `docs/operations/E2E_TESTING.md` (`npm run test:e2e`).
 
 ## Teacher and HOD web app
 Screens, rules and the correction flow: `docs/architecture/TEACHER_APP.md`. Manual checklist: `docs/operations/TEACHER_APP_QA.md`.
-
 
 ## Student web app
 Architecture, what happens in every failure (refresh, outage, extension, two tabs, time up): `docs/architecture/STUDENT_APP.md`.

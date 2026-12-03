@@ -1,4 +1,5 @@
 import type { Logger } from '../../common/logger';
+import { metrics } from '../../common/metrics';
 import { acquireLease } from '../jobs/lease.model';
 import type { AttemptService } from './attempt.service';
 
@@ -26,7 +27,10 @@ export class AttemptSweeper {
 
   start(): void {
     this.timer = setInterval(() => {
-      this.current = this.runOnce().catch((err) => this.d.logger.error({ err }, 'sweeper_error'));
+      this.current = this.runOnce().catch((err) => {
+        metrics.sweeperRuns.inc({ result: 'error' });
+        this.d.logger.error({ err }, 'sweeper_error');
+      });
     }, this.d.intervalMs ?? 30_000);
     this.timer.unref();
   }
@@ -42,11 +46,14 @@ export class AttemptSweeper {
     try {
       const now = this.d.now ? this.d.now() : new Date();
       if (!opts.ignoreLease && !(await acquireLease('attempt-sweeper', this.d.leaseMs ?? 25_000, now))) {
+        metrics.sweeperRuns.inc({ result: 'skipped' }); // another instance holds the lease this round: normal
         return { skipped: true, finalized: 0, graded: 0 };
       }
       const batch = this.d.batchSize ?? 200;
       const finalized = await this.d.attempts.finalizeExpired({ limit: batch });
       const graded = await this.d.attempts.gradePending(batch);
+      metrics.sweeperRuns.inc({ result: 'ok' });
+      metrics.sweeperLastSuccess.set(Date.now() / 1000);
       if (finalized > 0 || graded > 0) this.d.logger.info({ finalized, graded }, 'sweeper_round');
       return { skipped: false, finalized, graded };
     } finally {

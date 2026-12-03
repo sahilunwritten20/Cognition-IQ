@@ -1,3 +1,4 @@
+import { metrics } from '../../common/metrics';
 import { Types, type FilterQuery } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { AppError, Errors } from '../../common/errors';
@@ -117,6 +118,7 @@ export class AttemptService {
    */
   async finalize(attemptId: Types.ObjectId | string, mode: 'submitted' | 'auto_submitted', at: Date): Promise<AttemptDoc | null> {
     const flipped = await Attempt.findOneAndUpdate({ _id: attemptId, status: 'in_progress' }, { $set: { status: mode, submittedAt: at } }, { new: true });
+    if (flipped) metrics.attemptsFinalized.inc({ how: mode });
     const attempt = flipped ?? (await Attempt.findById(attemptId));
     if (!attempt) return null;
     if (attempt.status !== 'in_progress' && attempt.grading.status === 'pending') await this.grade(attempt._id);
@@ -153,6 +155,7 @@ export class AttemptService {
       );
     } catch (err) {
       // The submission is already durable. Mark the grading failed so it is visible and can be retried by a regrade.
+      metrics.gradingFailures.inc();
       this.d.logger.error({ err, attemptId: a.id }, 'grading_failed');
       await Attempt.updateOne({ _id: a._id, 'grading.status': 'pending' }, { $set: { 'grading.status': 'failed' } });
     }
@@ -251,6 +254,7 @@ export class AttemptService {
           endsAt,
           grading: { status: 'pending', revision: 0 },
         });
+        metrics.attemptsStarted.inc();
         return { ...this.liveDto(created, now), resumed: false };
       } catch (err) {
         if (!duplicateKey(err)) throw err;
@@ -317,6 +321,7 @@ export class AttemptService {
     }
 
     const r = await this.applyAnswers(a, input.seq, input.answers, now);
+    metrics.autosaves.inc({ outcome: r.outcome });
     if (r.outcome === 'closed') {
       const fresh = await Attempt.findById(a._id);
       if (fresh && fresh.status !== 'in_progress') throw this.finished(fresh);

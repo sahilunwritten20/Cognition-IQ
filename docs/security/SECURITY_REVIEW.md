@@ -22,11 +22,10 @@ evidence exists and a human reviewer has signed it.
 | Protective headers (Helmet), `no-store` on API responses | `security.test.ts` |
 | The whole flow works with real logins across all roles | `e2e.test.ts` |
 | Client: no HTML injection or dynamic code, storage touched only by one helper and never holding a token, only the released-results screen knows an answer key, all requests through one HTTP client | `client/tests/static.test.ts` |
-
 | Teacher code is a separate lazily loaded chunk (students never download it); only teacher modules may handle an answer key | `client/tests/static.test.ts` |
 | Teacher/HOD form rules, time-zone conversion, regrade request and monitor helpers | `client/tests/questionForm.test.ts`, `quizForm.test.ts`, `zoned.test.ts`, `teacherLogic.test.ts` |
-
-
+| `/metrics` does not exist without a token, refuses a wrong one, labels routes by pattern (never ids), contains no personal data; a failed audit write and the sweeper's heartbeat are counted | `server/tests/metrics.test.ts`, `metrics-endpoint.test.ts` |
+| Whole-classroom flow in a real browser (desktop and phone), failure recovery, and an automated WCAG A/AA scan of every main screen | `e2e/tests/*.spec.ts` (`npm run test:e2e`) |
 | Client autosave never loses an answer (cumulative requests, sequence numbers, retries, two-tab conflict, time-up, lost session) and the HTTP layer refreshes tokens safely | `client/tests/autosave.test.ts`, `http.test.ts`, `backup.test.ts` |
 | Which address is "the client" (per-IP limits and audit IPs) follows `TRUST_PROXY_HOPS` | `security.test.ts` |
 
@@ -47,14 +46,14 @@ evidence exists and a human reviewer has signed it.
 5. **Backups**: encrypted, restore drill with recorded RTO/RPO (Phase 12).
 6. **Web app review (Phase 11)**: the plain-text rendering and no-key-in-the-exam-screen rules are now enforced by tests. STILL OPEN: the strict CSP applied at the
    reverse proxy (`docs/operations/DEPLOY-CLIENT.md`), a front-end dependency review, **Playwright end-to-end tests**, and an accessibility audit with real assistive
-   technology (`docs/operations/STUDENT_APP_QA.md`, section F).
-7. **Monitoring and alerting** for SEV-1/SEV-2 conditions (failed grading, sweeper not running, error rate, Redis/Mongo health).
+   technology (`docs/operations/STUDENT_APP_QA.md`, section F). Playwright end-to-end tests and an automated accessibility scan now exist (`docs/operations/E2E_TESTING.md`); a screen-reader pass is still manual.
+7. **Monitoring and alerting**: the instrumentation, the alert rules (sev1/sev2/sev3) and the guide are BUILT (`docs/operations/MONITORING.md`, `ops/prometheus/`). STILL OPEN: running Prometheus/Alertmanager, **delivering alerts to named people**, testing one alert of each severity, dashboards and log retention.
 8. **Operations**: two SUPER_ADMIN accounts, the recovery runbook rehearsed, named incident contacts, deployment freeze during exams.
 9. **Load and recovery testing** (Phase 12): the k6 scripts, verifier and restore check exist (`docs/operations/LOAD_TESTING.md`, `BACKUP_RESTORE.md`); **the measured results are still OPEN**: run them on staging and fill in the report.
 
 ## Known accepted risks (recorded, not hidden)
 - Any SUPER_ADMIN can reset another SUPER_ADMIN's credentials (needed for recovery); mitigated by mandatory reasons and audit.
-- Audit writes are best-effort (logged on failure) and not yet in transactions.
+- Audit writes are best-effort (logged on failure), not in transactions. A failed write is now counted (`ciq_audit_write_failures_total`) and alerts (sev2), so a gap in the audit trail cannot go unnoticed.
 - Cookies are `SameSite=Strict`: the client and API must share a registrable domain (or one origin).
 - Imports hash passwords inside the API or worker process: run big imports outside exam windows (they wait automatically).
 - Access codes are 8 characters (about 40 bits): protected by per-student rate limiting and keyed hashing, not by entropy alone.

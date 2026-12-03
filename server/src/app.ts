@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import pinoHttp from 'pino-http';
 import { errorHandler, noStore, notFoundHandler, requestId } from './common/http';
 import type { Logger } from './common/logger';
+import { metrics, metricsHandler } from './common/metrics';
 import { healthRouter, type HealthChecks } from './modules/health/health.routes';
 
 export interface AppDeps {
@@ -15,15 +16,51 @@ export interface AppDeps {
   mount?: (v1: Router) => void;
   /** How many reverse proxies / load balancers sit between the internet and this process (default 1). Decides what req.ip is. */
   trustProxyHops?: number;
+  /** Enables GET /metrics (Bearer token). Without it the endpoint does not exist. */
+  metricsToken?: string;
 }
 
-export function createApp({ logger, clientOrigin, checks, mount, trustProxyHops = 1 }: AppDeps) {
+export function createApp({ logger, clientOrigin, checks, mount, trustProxyHops = 1, metricsToken }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   // req.ip drives the per-IP rate limits and the audit log: it must be the real client, so this MUST match the number of proxies in front.
   app.set('trust proxy', trustProxyHops);
 
   app.use(requestId);
+app.use((req, res, next) => {
+  const start = process.hrtime.bigint();
+
+  res.on('finish', () => {
+    if (req.path === '/metrics') return;
+
+    const routePath = req.route
+      ? String((req.route as { path: unknown }).path)
+      : undefined;
+
+    const capturedPrefix = res.locals.metricRoutePrefix;
+
+    const prefix = typeof capturedPrefix === 'string'
+      ? capturedPrefix
+      : req.baseUrl;
+
+    const pattern = routePath
+      ? `${prefix}${routePath}`.replace(/(.)\/$/, '$1')
+      : 'unmatched';
+
+    metrics.httpRequests.inc({
+      method: req.method,
+      route: pattern,
+      status: String(res.statusCode),
+    });
+
+    metrics.httpDuration.observe(
+      { method: req.method, route: pattern },
+      Number(process.hrtime.bigint() - start) / 1e9,
+    );
+  });
+
+  next();
+});
   app.use(
     pinoHttp({
       logger,
@@ -37,6 +74,9 @@ export function createApp({ logger, clientOrigin, checks, mount, trustProxyHops 
   app.use(cookieParser());
 
   app.use(healthRouter(checks));
+  if (metricsToken) {
+  app.get('/metrics', metricsHandler(metricsToken));
+}
 
   const v1 = express.Router();
   v1.use(noStore);

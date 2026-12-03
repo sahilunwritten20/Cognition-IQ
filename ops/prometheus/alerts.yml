@@ -1,0 +1,94 @@
+# Alert rules for Cognition IQ. Severities follow the guide: sev1 = an exam cannot proceed (act now), sev2 = degraded or silently failing (act within the hour),
+# sev3 = watch (next working day). Thresholds are starting points: tune them from the load-test report.
+groups:
+  - name: cognition-iq-sev1
+    rules:
+      - alert: ApiInstanceDown
+        expr: up{job="cognition-iq-api"} == 0
+        for: 1m
+        labels: { severity: sev1 }
+        annotations: { summary: 'An API instance cannot be scraped', action: 'Check the process and the host. With 2+ instances students are probably unaffected: restore redundancy before the next exam.' }
+      - alert: AllApiInstancesDown
+        expr: count(up{job="cognition-iq-api"} == 1) == 0
+        for: 30s
+        labels: { severity: sev1 }
+        annotations: { summary: 'No API instance is answering', action: 'Exam-day runbook: announce to students, check the proxy and the hosts, restart. Answers already acknowledged are safe in the database.' }
+      - alert: DatabaseUnreachable
+        expr: min(ciq_up{component="mongo"}) == 0
+        for: 1m
+        labels: { severity: sev1 }
+        annotations: { summary: 'The API cannot reach MongoDB', action: 'Check the database provider status and network. Students keep their answers on their devices; do not restart the API repeatedly.' }
+      - alert: ServerErrorsDuringExam
+        expr: (sum(rate(http_requests_total{status=~"5.."}[2m])) / sum(rate(http_requests_total[2m])) > 0.05) and (sum(rate(http_requests_total[2m])) > 1)
+        for: 2m
+        labels: { severity: sev1 }
+        annotations: { summary: 'More than 5% of requests are failing with server errors', action: 'Look at the API logs for the request ids in the error responses; check database latency and the event-loop lag.' }
+      - alert: AutosavesFailing
+        expr: (sum(rate(http_requests_total{route="/api/v1/student/attempts/:id/answers",status=~"5.."}[2m])) / sum(rate(http_requests_total{route="/api/v1/student/attempts/:id/answers"}[2m])) > 0.02) and (max(ciq_attempts_in_progress) > 0)
+        for: 2m
+        labels: { severity: sev1 }
+        annotations: { summary: 'Students are failing to save answers', action: 'Students keep working and answers are kept on their devices; fix the cause quickly, then extend time for affected students from the monitor.' }
+
+  - name: cognition-iq-sev2
+    rules:
+      - alert: DeadlineSweeperNotKeepingUp
+        expr: max(ciq_attempts_overdue) > 0
+        for: 3m
+        labels: { severity: sev2 }
+        annotations: { summary: 'Attempts are running well past their deadline: the sweeper is not closing them', action: 'Check the worker process (npm run start:worker). Teachers can use "Close attempts past their deadline" in the monitor meanwhile; reads also close attempts lazily.' }
+      - alert: SweeperHeartbeatLost
+        expr: (time() - max(ciq_sweeper_last_success_timestamp_seconds{job="cognition-iq-worker"}) > 180) and (max(ciq_attempts_in_progress) > 0)
+        for: 1m
+        labels: { severity: sev2 }
+        annotations: { summary: 'The worker has not completed a sweeper round for 3 minutes while exams are running', action: 'Restart the worker; check that its database connection is alive.' }
+      - alert: GradingFailed
+        expr: increase(ciq_grading_failures_total[10m]) > 0
+        labels: { severity: sev2 }
+        annotations: { summary: 'Automatic grading failed for at least one attempt', action: 'Find "grading_failed" in the logs. The attempt keeps its answers: a regrade from the results page retries it. Do not publish results until fixed.' }
+      - alert: AttemptsUngradedForTooLong
+        expr: max(ciq_attempts_ungraded) > 0
+        for: 10m
+        labels: { severity: sev2 }
+        annotations: { summary: 'Finished attempts are still not graded', action: 'Open the results page of the quiz (it shows "Being marked") and run the correction/regrade flow; check the logs.' }
+      - alert: AuditWritesFailing
+        expr: increase(ciq_audit_write_failures_total[10m]) > 0
+        labels: { severity: sev2 }
+        annotations: { summary: 'Audit log entries could not be written', action: 'The action itself succeeded but its record is missing: find "audit_write_failed" in the logs, fix the database permission or capacity problem, and note the gap in the incident log.' }
+      - alert: AutosaveSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/api/v1/student/attempts/:id/answers"}[5m]))) > 0.5
+        for: 5m
+        labels: { severity: sev2 }
+        annotations: { summary: 'Autosave p95 latency is above the 500 ms target', action: 'Check database CPU and connections, API CPU, and the event-loop lag; add an API instance if CPU is the limit.' }
+      - alert: EventLoopBlocked
+        expr: max by (job) (nodejs_eventloop_lag_seconds) > 0.5
+        for: 2m
+        labels: { severity: sev2 }
+        annotations: { summary: 'A process is blocked for more than half a second at a time', action: 'Usually password hashing during a login rush or a large import running inside the API: spread logins, run imports in the worker.' }
+
+  - name: cognition-iq-sev3
+    rules:
+      - alert: RedisUnavailable
+        expr: min(ciq_up{component="redis"}) == 0
+        for: 5m
+        labels: { severity: sev3 }
+        annotations: { summary: 'Redis is down: rate limits fall back to per-instance counters', action: 'Restore Redis before the next exam; nothing else is lost.' }
+      - alert: ManyRateLimitedRequests
+        expr: sum(rate(http_requests_total{status="429"}[5m])) > 5
+        for: 5m
+        labels: { severity: sev3 }
+        annotations: { summary: 'Many requests are being rate limited', action: 'An attack or a whole room behind one IP (check TRUST_PROXY_HOPS). Look at the audit log and the login failure rate.' }
+      - alert: LoginFailureSpike
+        expr: sum(rate(http_requests_total{route="/api/v1/auth/login",status="401"}[5m])) > 2
+        for: 5m
+        labels: { severity: sev3 }
+        annotations: { summary: 'Many failed sign-ins', action: 'Guessing attack or students who forgot passwords before an exam; accounts lock themselves after repeated failures.' }
+      - alert: ImportRunningTooLong
+        expr: max(ciq_import_jobs{status="running"}) > 0
+        for: 30m
+        labels: { severity: sev3 }
+        annotations: { summary: 'A student import has been running for 30 minutes', action: 'Check the worker; see docs/operations/RUNBOOK-imports.md. Imports pause by themselves while an exam is running.' }
+      - alert: HighMemory
+        expr: max by (job) (process_resident_memory_bytes) > 1.5e9
+        for: 10m
+        labels: { severity: sev3 }
+        annotations: { summary: 'A process uses more than 1.5 GB of memory', action: 'Watch for growth over days (a leak) and restart between exams if needed. Adjust the threshold to the instance size.' }

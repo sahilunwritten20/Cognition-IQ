@@ -1,3 +1,4 @@
+import { metrics } from '../../common/metrics';
 import type { Types } from 'mongoose';
 import type { Logger } from '../../common/logger';
 import { AuditLog } from './audit.model';
@@ -26,6 +27,7 @@ export class AuditService {
     try {
       await AuditLog.create(event);
     } catch (err) {
+      metrics.auditWriteFailures.inc();
       this.logger.error({ err, action: event.action }, 'audit_write_failed');
     }
   }
