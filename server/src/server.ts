@@ -2,11 +2,13 @@ import 'dotenv/config';
 import { Types } from 'mongoose';
 import { createApp } from './app';
 import { createLogger } from './common/logger';
+import { startRuntimeMetrics } from './common/metrics';
 import { RedisCounterStore } from './common/rateLimit';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database';
 import { parseEnv } from './config/env';
 import { createRedis, isRedisReady } from './config/redis';
 import { apiConfigFromEnv, createApiModules } from './modules';
+import { registerDbMetrics } from './modules/ops/ops.metrics';
 import { User } from './modules/users/user.model';
 
 async function main() {
@@ -34,13 +36,18 @@ async function main() {
   redis.connect().catch((err) => logger.warn({ err }, 'redis unavailable at startup (degraded)'));
 
   const modules = createApiModules(apiConfigFromEnv(env), { logger, store: new RedisCounterStore(redis) });
+  const checks = { mongo: isDatabaseReady, redis: () => isRedisReady(redis) };
+  startRuntimeMetrics();
+  registerDbMetrics({ graceSeconds: env.EXAM_GRACE_SECONDS, checks });
   const app = createApp({
     logger,
     clientOrigin: env.CLIENT_ORIGIN,
-    checks: { mongo: isDatabaseReady, redis: () => isRedisReady(redis) },
+    checks,
     mount: modules.mount,
     trustProxyHops: env.TRUST_PROXY_HOPS,
+    metricsToken: env.METRICS_TOKEN,
   });
+  if (env.METRICS_TOKEN) logger.info('GET /metrics is enabled (Bearer token): scrape it from inside the private network only');
 
   const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));
   if (env.SWEEPER === 'inline') modules.sweeper.start();
@@ -68,7 +75,6 @@ async function main() {
 }
 
 main().catch((err) => {
-
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });

@@ -48,6 +48,10 @@ const schema = z
     // Reverse proxies / load balancers between the internet and the API. Too low: every user shares one IP and the per-IP limits lock the
     // college out. Too high: a client can forge its IP with X-Forwarded-For. Count them (e.g. Nginx only = 1; cloud LB + Nginx = 2).
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+    // Enables GET /metrics (Bearer token). Unset = the endpoint does not exist. Use a long random value; scrape it from inside the private network.
+    METRICS_TOKEN: z.string().min(24).optional(),
+    // The worker process has no web server: set this to expose its /metrics on a private port (needs METRICS_TOKEN).
+    WORKER_METRICS_PORT: z.coerce.number().int().min(1024).max(65535).optional(),
 
     COOKIE_SECURE: boolString.default(false),
 
