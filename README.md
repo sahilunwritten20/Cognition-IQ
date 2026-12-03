@@ -3,6 +3,11 @@
 Secure college-wide quiz and exam platform. See the Master Execution Guide v2.0 for the plan.
 Status: **Step 12 - teacher and HOD web app, quality gates and operations** (browser tests, monitoring and alerts, go-live tracker, pilot plan). Admin screens: Step 13.
 
+Status: **Step 12 - teacher and HOD web app** (question bank, quiz builder, live monitor with recovery controls, results and corrections). Admin screens: Step 13.
+
+Status: **Step 11 - student web app** (sign-in, exam with autosave and a device copy, results). Teacher and admin screens: Steps 12-13.
+
+
 ## Prerequisites
 Node 20+, Docker (for local MongoDB + Redis). The first `npm test` downloads a MongoDB binary
 (needs internet once) for the in-memory test database.
@@ -44,6 +49,7 @@ Logic, screen and browser tests, and the accessibility scan: `docs/operations/E2
 
 ## Teacher and HOD web app
 Screens, rules and the correction flow: `docs/architecture/TEACHER_APP.md`. Manual checklist: `docs/operations/TEACHER_APP_QA.md`.
+
 
 ## Student web app
 Architecture, what happens in every failure (refresh, outage, extension, two tabs, time up): `docs/architecture/STUDENT_APP.md`.
