@@ -18,5 +18,8 @@
   },
   "devDependencies": {
     "prettier": "^3.3.3"
+  },
+  "dependencies": {
+    "gitleaks": "^1.0.0"
   }
 }

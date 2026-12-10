@@ -1,5 +1,5 @@
 import { escapeRegex } from '../../common/regex';
-import { Types, type FilterQuery, type UpdateQuery } from 'mongoose';
+import { Types, type QueryFilter, type UpdateQuery } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { Errors } from '../../common/errors';
 import { AuditService } from '../audit/audit.service';
@@ -34,7 +34,7 @@ export class UserAdminService {
     actor: AuthContext,
     q: { status?: UserStatus; role?: Role; q?: string; page: number; pageSize: number },
   ): Promise<{ items: PublicUser[]; page: number; pageSize: number; total: number }> {
-    const filter: FilterQuery<IUser> = { collegeId: actor.collegeId, deletedAt: null };
+    const filter: QueryFilter<IUser> = { collegeId: actor.collegeId, deletedAt: null };
     if (q.status) filter.status = q.status;
     if (q.role) filter.role = q.role;
     if (q.q) {

@@ -2,8 +2,8 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export const USERS = {
   teacher: { loginId: 'e2e.teacher', password: 'Teacher-Pass-2026' },
-  s1: { loginId: 'e2e.s1', password: 'Student-Pass-2026', name: 'Asha Patil' },
-  s2: { loginId: 'e2e.s2', password: 'Student-Pass-2026', name: 'Bhavesh Kulkarni' },
+  s1: { loginId: 'e2e.s1', password: 'Student-Pass-2026', name: 'Asha Patil' },// Fixed dummy E2E credential.
+  s2: { loginId: 'e2e.s2', password: 'Student-Pass-2026', name: 'Bhavesh Kulkarni' },// Fixed dummy E2E credential.
   fresh: { loginId: 'e2e.new', password: 'Temp-Pass-2026' },
 };
 type Account = { loginId: string; password: string };
