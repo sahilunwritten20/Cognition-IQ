@@ -54,7 +54,10 @@ export const apiConfigFromEnv = (env: Env): ApiConfig => ({
   accessTokenTtl: env.ACCESS_TOKEN_TTL,
   refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
   twoFactorEncryptionKey: env.TWO_FACTOR_ENCRYPTION_KEY,
-  argon2: { memoryKib: env.ARGON2_MEMORY_KIB, timeCost: env.ARGON2_TIME_COST },
+  argon2: {
+    memoryKib: env.ARGON2_MEMORY_KIB,
+    timeCost: env.ARGON2_TIME_COST,
+  },
   cookieSecure: env.COOKIE_SECURE,
   clientOrigin: env.CLIENT_ORIGIN,
   importRetentionDays: env.IMPORT_RETENTION_DAYS,
@@ -67,11 +70,20 @@ export const apiConfigFromEnv = (env: Env): ApiConfig => ({
 /** Composition root: builds services once and returns a function that mounts routers on /api/v1. */
 export function createApiModules(
   cfg: ApiConfig,
-  deps: { logger: Logger; store: CounterStore; now?: () => number; shouldPause?: () => Promise<boolean>; attempts?: AttemptLookup },
+  deps: {
+    logger: Logger;
+    store: CounterStore;
+    now?: () => number;
+    shouldPause?: () => Promise<boolean>;
+    attempts?: AttemptLookup;
+  },
 ) {
   const collegeId = new Types.ObjectId(cfg.collegeId);
   const passwords = new PasswordService(cfg.argon2);
-  const tokens = new TokenService({ secret: cfg.accessTokenSecret, accessTtl: cfg.accessTokenTtl });
+  const tokens = new TokenService({
+    secret: cfg.accessTokenSecret,
+    accessTtl: cfg.accessTokenTtl,
+  });
   const audit = new AuditService(deps.logger);
   const refreshTtlMs = cfg.refreshTokenTtlDays * 24 * 60 * 60 * 1000;
 
@@ -86,12 +98,18 @@ export function createApiModules(
     now: deps.now,
     relaxIpLimits: cfg.loadTestMode,
   });
+
   const admin = new UserAdminService({ collegeId, passwords, audit });
   const academics = new AcademicsService(audit);
   const questions = new QuestionService(audit);
   const clock = deps.now;
   const now = clock ? () => new Date(clock()) : undefined;
-  const quizCodeKey = deriveKey(cfg.twoFactorEncryptionKey, 'quiz-codes-v1'); // access codes are HMAC-hashed with their own sub-key
+
+  const quizCodeKey = deriveKey(
+    cfg.twoFactorEncryptionKey,
+    'quiz-codes-v1',
+  ); // access codes are HMAC-hashed with their own sub-key
+
   const attempts = new AttemptService({
     store: deps.store,
     codeKey: quizCodeKey,
@@ -99,19 +117,45 @@ export function createApiModules(
     logger: deps.logger,
     now,
   });
+
   const quizzes = new QuizService({
     audit,
     codeKey: quizCodeKey,
     attempts: deps.attempts ?? createAttemptLookup(),
     now,
   });
+
   const sweeper = new AttemptSweeper({ attempts, logger: deps.logger, now });
-  const results = new ResultsService({ audit, attempts, timeZone: cfg.displayTimeZone, now });
-  const monitor = new MonitorService({ audit, attempts, graceMs: cfg.examGraceSeconds * 1000, stallMs: cfg.monitorStallSeconds * 1000, now });
+
+  const results = new ResultsService({
+    audit,
+    attempts,
+    timeZone: cfg.displayTimeZone,
+    now,
+  });
+
+  const monitor = new MonitorService({
+    audit,
+    attempts,
+    graceMs: cfg.examGraceSeconds * 1000,
+    stallMs: cfg.monitorStallSeconds * 1000,
+    now,
+  });
+
   const auditQuery = new AuditQueryService();
+
   // Temporary import passwords are encrypted with a purpose-specific sub-key, never the master key.
-  const credentialKey = deriveKey(cfg.twoFactorEncryptionKey, 'import-credentials-v1');
-  const imports = new ImportService({ audit, credentialKey, retentionDays: cfg.importRetentionDays });
+  const credentialKey = deriveKey(
+    cfg.twoFactorEncryptionKey,
+    'import-credentials-v1',
+  );
+
+  const imports = new ImportService({
+    audit,
+    credentialKey,
+    retentionDays: cfg.importRetentionDays,
+  });
+
   const importWorker = new ImportWorker({
     audit,
     passwords,
@@ -122,6 +166,7 @@ export function createApiModules(
     // Imports hash passwords (CPU heavy): they wait while any exam is running or open.
     shouldPause: deps.shouldPause ?? (() => attempts.examWindowOpen()),
   });
+
   const guards = createGuards(tokens);
   const allowedOrigin = new URL(cfg.clientOrigin).origin;
 
