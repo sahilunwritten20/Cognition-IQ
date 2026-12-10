@@ -52,7 +52,10 @@ const schema = z
     METRICS_TOKEN: z.string().min(24).optional(),
     // The worker process has no web server: set this to expose its /metrics on a private port (needs METRICS_TOKEN).
     WORKER_METRICS_PORT: z.coerce.number().int().min(1024).max(65535).optional(),
+
+
     COOKIE_SECURE: boolString.default('false'),
+
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {
