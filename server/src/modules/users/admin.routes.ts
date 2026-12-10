@@ -15,6 +15,7 @@ const listQuery = z
   .object({
     status: z.enum(USER_STATUSES).optional(),
     role: z.enum(ROLES).optional(),
+    q: z.string().trim().min(1).max(100).optional(), // finds a person by part of the login ID or name (matched literally)
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25), // bounded: never "return everything"
   })
