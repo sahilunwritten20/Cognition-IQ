@@ -1,4 +1,4 @@
-import { Types, type FilterQuery, type UpdateQuery } from 'mongoose';
+import { Types, type QueryFilter, type UpdateQuery } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { Errors } from '../../common/errors';
 import type { RequestMeta } from '../../common/request';
@@ -41,7 +41,7 @@ export class QuizService {
   }
 
   // ------------------------------------------------------------------ scope
-  private readScope(actor: AuthContext): FilterQuery<IQuiz> {
+  private readScope(actor: AuthContext): QueryFilter<IQuiz> {
     if (actor.role === 'SUPER_ADMIN') return { collegeId: actor.collegeId };
     if (actor.role === 'HOD' && actor.departmentId) return { collegeId: actor.collegeId, departmentId: new Types.ObjectId(actor.departmentId) };
     if (actor.role === 'TEACHER') return { collegeId: actor.collegeId, createdBy: actor.userId };
@@ -146,7 +146,7 @@ export class QuizService {
   /** Students enrolled (in the quiz's year) in any target class+division. `eligible` also needs an active account. */
   async eligibleStudents(actor: AuthContext, id: string, q: { page: number; pageSize: number }) {
     const quiz = await this.readable(actor, id);
-    const filter: FilterQuery<IEnrollment> = {
+    const filter: QueryFilter<IEnrollment> = {
       collegeId: actor.collegeId,
       academicYearId: quiz.academicYearId,
       $or: quiz.targets.map((t) => ({ classId: t.classId, divisionId: t.divisionId })),
@@ -182,7 +182,7 @@ export class QuizService {
     const enrollments = await Enrollment.find({ collegeId: actor.collegeId, studentId: actor.userId }).select('academicYearId classId divisionId');
     if (enrollments.length === 0) return { items: [], page: q.page, pageSize: q.pageSize, total: 0 };
 
-    const filter: FilterQuery<IQuiz> = {
+    const filter: QueryFilter<IQuiz> = {
       collegeId: actor.collegeId,
       status: { $in: ['published', 'paused'] },
       endAt: { $gt: new Date(now.getTime() - DAY_MS) },
