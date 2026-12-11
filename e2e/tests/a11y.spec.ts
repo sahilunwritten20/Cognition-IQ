@@ -1,20 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { createLiveQuiz, startExam, uiLogin, USERS } from './support';
-
-/**
- * Automated accessibility scan (WCAG 2.1 A and AA rules) of every main screen. It catches roughly a third of real problems: missing labels,
- * contrast, names, roles, landmarks. It does NOT replace testing with a screen reader (docs/operations/STUDENT_APP_QA.md section F).
- * Serious and critical findings fail the run; moderate and minor ones are listed in the report.
- */
-async function scan(page: Page, name: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  const describe = (v: (typeof results.violations)[number]) => `${v.id} (${v.impact}): ${v.help} - ${v.nodes.length} element(s), e.g. ${String(v.nodes[0]?.target)}`;
-  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  const minor = results.violations.filter((v) => v.impact !== 'serious' && v.impact !== 'critical');
-  for (const v of minor) test.info().annotations.push({ type: `a11y-${name}`, description: describe(v) });
-  expect(blocking.map(describe), `accessibility problems on ${name}`).toEqual([]);
-}
+import { expect, test } from '@playwright/test';
+import { createLiveQuiz, scan, startExam, uiLogin, USERS } from './support';
 
 test.describe('accessibility scan', () => {
   test('sign-in page', async ({ page }) => {

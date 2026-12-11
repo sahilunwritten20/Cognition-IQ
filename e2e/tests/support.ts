@@ -1,11 +1,17 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { totpCode } from '../../server/src/common/totp';
 
 export const USERS = {
   teacher: { loginId: 'e2e.teacher', password: 'Teacher-Pass-2026' },
-  s1: { loginId: 'e2e.s1', password: 'Student-Pass-2026', name: 'Asha Patil' },// Fixed dummy E2E credential.
-  s2: { loginId: 'e2e.s2', password: 'Student-Pass-2026', name: 'Bhavesh Kulkarni' },// Fixed dummy E2E credential.
+  s1: { loginId: 'e2e.s1', password: 'Student-Pass-2026', name: 'Asha Patil' },
+  s2: { loginId: 'e2e.s2', password: 'Student-Pass-2026', name: 'Bhavesh Kulkarni' },
   fresh: { loginId: 'e2e.new', password: 'Temp-Pass-2026' },
+  admin: { loginId: 'e2e.admin', password: 'Admin-Pass-2026' },
+  admin2: { loginId: 'e2e.admin2', password: 'Admin2-Pass-2026' },
 };
+/** The authenticator secret the seeded administrator was enrolled with (server/tests/e2e-server.ts). */
+export const ADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 type Account = { loginId: string; password: string };
 
 /** Headers a legitimate browser client sends to the API. */
@@ -25,14 +31,18 @@ export async function createLiveQuiz(request: APIRequestContext, opts: { title?:
   const mine = (await (await request.get('/api/v1/academics/teaching-assignments/mine', { headers: h })).json()) as { items: Array<{ subject: { id: string }; class: { id: string }; division: { id: string } }> };
   const a = mine.items[0];
   if (!a) throw new Error('the seeded teacher has no assignment');
-  const bank = (await (await request.get(`/api/v1/questions?subjectId=${a.subject.id}&status=active&pageSize=100`, { headers: h })).json()) as { items: Array<{ id: string }> };
+  const bank = (await (await request.get(`/api/v1/questions?subjectId=${a.subject.id}&status=active&pageSize=100`, { headers: h })).json()) as { items: Array<{ id: string; text: string }> };
+  // Only the SEEDED questions ("What is item N?", whose correct option is always "Right answer"): other tests add questions of their own to the
+  // same bank (the teacher journey writes one with different options), and those must never end up in a quiz the exam tests answer.
+  const seeded = bank.items.filter((q) => /^What is item \d+\?$/.test(q.text));
+  expect(seeded.length, 'the seeded question bank').toBeGreaterThanOrEqual(opts.questions ?? 4);
   const now = Date.now();
   const title = opts.title ?? `E2E quiz ${now}`;
   const created = await request.post('/api/v1/quizzes', {
     headers: h,
     data: {
       title, subjectId: a.subject.id, targets: [{ classId: a.class.id, divisionId: a.division.id }],
-      items: bank.items.slice(0, opts.questions ?? 4).map((q) => ({ questionId: q.id })),
+      items: seeded.slice(0, opts.questions ?? 4).map((q) => ({ questionId: q.id })),
       startAt: new Date(now - 5 * 60_000).toISOString(), endAt: new Date(now + 3 * 3_600_000).toISOString(),
       durationMinutes: opts.durationMinutes ?? 30, maxAttempts: 1, accessMode: 'scheduled', resultVisibility: 'score_and_answers', passMarks: 2,
     },
@@ -93,4 +103,23 @@ export async function resultRows(request: APIRequestContext, quizId: string, tok
   const r = await request.get(`/api/v1/quizzes/${quizId}/results?pageSize=100`, { headers: authHeaders(token) });
   expect(r.ok(), 'results').toBeTruthy();
   return ((await r.json()) as { items: ResultRow[] }).items;
+}
+
+/** Signs in an administrator whose two-factor is already on: password, then the code of the current 30-second step. */
+export async function uiLoginAdmin(page: Page, u: { loginId: string; password: string } = USERS.admin, secret: string = ADMIN_TOTP_SECRET): Promise<void> {
+  await uiLogin(page, u);
+  await page.getByLabel('Authenticator code').fill(totpCode(secret, Date.now()));
+  await page.getByRole('button', { name: 'Verify' }).click();
+}
+
+/**
+ * Automated accessibility scan (WCAG 2.1 A and AA rules). It catches roughly a third of real problems and does NOT replace testing with a
+ * screen reader. Serious and critical findings fail the run; moderate and minor ones are listed in the report's annotations.
+ */
+export async function scan(page: Page, name: string): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const describe = (v: (typeof results.violations)[number]) => `${v.id} (${v.impact}): ${v.help} - ${v.nodes.length} element(s), e.g. ${String(v.nodes[0]?.target)}`;
+  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of results.violations.filter((x) => x.impact !== 'serious' && x.impact !== 'critical')) test.info().annotations.push({ type: `a11y-${name}`, description: describe(v) });
+  expect(blocking.map(describe), `accessibility problems on ${name}`).toEqual([]);
 }

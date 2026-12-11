@@ -1,6 +1,7 @@
 import mongoose, { Types } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/app';
+import { encryptSecret } from '../src/common/crypto';
 import { createLogger } from '../src/common/logger';
 import { MemoryCounterStore } from '../src/common/rateLimit';
 import { createApiModules, type ApiConfig } from '../src/modules';
@@ -20,7 +21,10 @@ import { User } from '../src/modules/users/user.model';
  *   teacher  e2e.teacher / Teacher-Pass-2026      (one subject, one class, one division, 6 questions)
  *   students e2e.s1 e2e.s2 e2e.s3 / Student-Pass-2026
  *   fresh    e2e.new / Temp-Pass-2026             (must choose a new password at first sign-in)
+ *   admin    e2e.admin / Admin-Pass-2026          (two-factor already on: the authenticator secret below)
+ *   admin 2  e2e.admin2 / Admin2-Pass-2026        (two-factor NOT yet set up: used to test the enrolment screen)
  */
+const E2E_ADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'; // keep identical to e2e/tests/support.ts
 const PORT = Number(process.env.PORT ?? 4000);
 const CLIENT_ORIGIN = 'http://localhost:5173';
 
@@ -71,6 +75,9 @@ async function main() {
     await Enrollment.create({ collegeId, studentId: s._id, academicYearId: year._id, departmentId: dept._id, classId: cls._id, divisionId: division._id, rollNo: String(i + 1) });
   }
 
+  await User.create({ collegeId, name: 'College Administrator', loginId: 'e2e.admin', passwordHash: await hash('Admin-Pass-2026'), role: 'SUPER_ADMIN', status: 'active', mustChangePassword: false, twoFactor: { enabled: true, secretEnc: encryptSecret(E2E_ADMIN_TOTP_SECRET, cfg.twoFactorEncryptionKey), lastUsedStep: 0 } });
+  await User.create({ collegeId, name: 'Second Administrator', loginId: 'e2e.admin2', passwordHash: await hash('Admin2-Pass-2026'), role: 'SUPER_ADMIN', status: 'active', mustChangePassword: false, twoFactor: { enabled: false } });
+
   // ---- the teacher's question bank: "Right answer" is always the correct one
   await Question.insertMany(
     Array.from({ length: 6 }, (_, k) => ({
@@ -83,12 +90,15 @@ async function main() {
   const app = createApp({ logger, clientOrigin: CLIENT_ORIGIN, checks: { mongo: async () => true, redis: async () => true }, mount: modules.mount });
   const server = app.listen(PORT, () => {
     modules.sweeper.start();
+    modules.importWorker.start(); // student imports run inside this process
+    // eslint-disable-next-line no-console
     console.log(`E2E_READY api on http://localhost:${PORT}`);
   });
 
   const stop = async () => {
     server.close();
     await modules.sweeper.stop();
+    await modules.importWorker.stop();
     await mongoose.disconnect();
     await mongod.stop();
     process.exit(0);
@@ -98,6 +108,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  // eslint-disable-next-line no-console
   console.error(e);
   process.exit(1);
 });
