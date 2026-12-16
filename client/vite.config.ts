@@ -5,6 +5,6 @@ import { defineConfig } from 'vite';
 // In production the same is done by the reverse proxy (see docs/operations/DEPLOY-CLIENT.md).
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': 'http://localhost:4000', '/health': 'http://localhost:4000' } },
+  server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:4000', '/health': 'http://localhost:4000' } },
   build: { sourcemap: false, target: 'es2022' },
 });

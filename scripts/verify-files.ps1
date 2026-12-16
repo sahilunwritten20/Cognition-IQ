@@ -1,0 +1,296 @@
+<#
+  Which files in this repository are NOT what the last zips delivered?  Run from anywhere:
+      powershell -ExecutionPolicy Bypass -File scripts\verify-files.ps1
+  It changes nothing. For every file it compares a fingerprint (line endings ignored) with the one in the manifest below, then lists the files that
+  differ and the zip each one comes from. "Differs" also appears if you edited a file on purpose: only re-extract a zip for files you did not edit.
+  To fix stale files: extract the listed zips in the order printed, newest LAST (an older zip extracted after a newer one reverts files).
+#>
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$order = @('step1', 'step2-overlay', 'step2-fix', 'step2-recommendations', 'step3a-overlay', 'step3b-overlay', 'step3c-overlay', 'step4-private-bank-overlay', 'step5-overlay', 'step6-overlay', 'step7-overlay', 'step8-overlay', 'step9-overlay', 'step9-fix', 'step10-overlay', 'step11-overlay', 'step12-overlay', 'step12b-quality-overlay', 'step12c-operations-overlay', 'step13-overlay', 'step13-e2e-fix', 'step13-e2e-fix2')
+$manifest = @'
+.github/dependabot.yml|0423bb70ee6a8aa8|step9-overlay
+.github/workflows/ci.yml|ed24845b76066e61|step1
+.github/workflows/e2e.yml|753d3b3fda84143b|step12b-quality-overlay
+.github/workflows/security.yml|f4c3431c1c1a3950|step13-e2e-fix2
+.gitignore|22f39d7e3b7b8415|step10-overlay
+.gitleaks.toml|f53942105ce91a27|step13-e2e-fix2
+.prettierrc|ecd05dc9cecd8ab8|step1
+README.md|86c869bbe6892724|step13-overlay
+client/eslint.config.js|62d274006f670f3c|step1
+client/index.html|ce86564b1454013b|step11-overlay
+client/package.json|5b23f48a824b2941|step12b-quality-overlay
+client/src/App.tsx|cbdb7dde194e0020|step13-overlay
+client/src/app/AuthContext.tsx|8bb03692ac25d342|step12-overlay
+client/src/app/adminApi.ts|2fa7643b5adb59a7|step13-overlay
+client/src/app/api.ts|227db1558c58317d|step12-overlay
+client/src/app/bootstrap.ts|8814217be23dcec9|step12-overlay
+client/src/app/download.ts|68e03751b17ba62d|step12-overlay
+client/src/app/errors.ts|593c25be6ee50c94|step12-overlay
+client/src/app/router.tsx|ba7da8823658ed70|step12-overlay
+client/src/app/storage.ts|091d3a07998f7a03|step12-overlay
+client/src/app/teacherApi.ts|4acf17de3d1d575e|step12-overlay
+client/src/components/CopyOnce.tsx|0d682fe85d2cb990|step13-overlay
+client/src/components/FormDialog.tsx|8224de1a50ee66af|step13-overlay
+client/src/components/Layout.tsx|179af9f50e1a39b0|step13-overlay
+client/src/components/Modal.tsx|795b1792a82f0c05|step12-overlay
+client/src/components/Pager.tsx|269321663511e9f7|step12-overlay
+client/src/components/ReasonDialog.tsx|0b3e06e03afda307|step12-overlay
+client/src/components/badges.tsx|f65b4cd08c342aed|step12-overlay
+client/src/components/ui.tsx|50dcd583c569688e|step12-overlay
+client/src/core/adminForms.ts|501dafca0fb1533a|step13-overlay
+client/src/core/adminTypes.ts|3d7f36b683d02099|step13-overlay
+client/src/core/auditView.ts|28713c376f0dbf6a|step13-overlay
+client/src/core/autosave.ts|8f5143cc5a490a45|step12-overlay
+client/src/core/backup.ts|10a4a094c05ecc61|step12-overlay
+client/src/core/clock.ts|6138993a80a50fef|step12-overlay
+client/src/core/fieldErrors.ts|5bef63937c047a3e|step12-overlay
+client/src/core/format.ts|561331f836061f39|step12-overlay
+client/src/core/http.ts|8c7bc1a1eebbfd67|step13-overlay
+client/src/core/importView.ts|2f3242957b567620|step13-overlay
+client/src/core/monitorView.ts|039b91a80f703b7c|step12-overlay
+client/src/core/questionForm.ts|bf8c0fdbf88ec4fc|step12-overlay
+client/src/core/quizForm.ts|344da80f2951788a|step12-overlay
+client/src/core/regrade.ts|6c9597c0ae99758f|step12-overlay
+client/src/core/teacherTypes.ts|3210299c6bee2b19|step12-overlay
+client/src/core/types.ts|f9399395089f882c|step12-overlay
+client/src/core/zoned.ts|aa2587c6418ed24e|step12-overlay
+client/src/main.tsx|ef8f48d843c652eb|step12-overlay
+client/src/pages/ChangePasswordPage.tsx|b7b306f82c45e173|step12-overlay
+client/src/pages/ExamPage.tsx|90eb63098e91e114|step12b-quality-overlay
+client/src/pages/LoginPage.tsx|412c96f6b1af3294|step12-overlay
+client/src/pages/QuizListPage.tsx|c94ef83852138d8f|step12-overlay
+client/src/pages/QuizStartPage.tsx|e53443c3796ca73d|step12-overlay
+client/src/pages/ResultsPages.tsx|a1281408c324a508|step12-overlay
+client/src/pages/StaffPlaceholder.tsx|ab8f5eb89af084fd|step12-overlay
+client/src/pages/TwoFactorSetupPage.tsx|d8804cfa235c7b96|step12-overlay
+client/src/pages/admin/AdminHomePage.tsx|04a92837f2c34e2d|step13-overlay
+client/src/pages/admin/AssignmentsPage.tsx|80d8524025d93f91|step13-overlay
+client/src/pages/admin/AuditPage.tsx|7c102fbd5acc973d|step13-overlay
+client/src/pages/admin/EnrollmentsPage.tsx|e3410eb567d96d34|step13-overlay
+client/src/pages/admin/ImportsPages.tsx|78445145f1f0c6c9|step13-overlay
+client/src/pages/admin/StructurePage.tsx|422267c16204cd07|step13-overlay
+client/src/pages/admin/UsersPage.tsx|4d2020d7402e1869|step13-overlay
+client/src/pages/teacher/AttemptDetailPage.tsx|887e9b64aed23882|step12-overlay
+client/src/pages/teacher/MonitorPage.tsx|415534dc3e4fdd5a|step12-overlay
+client/src/pages/teacher/QuestionEditPage.tsx|6fdafde23219b05e|step12-overlay
+client/src/pages/teacher/QuestionsPage.tsx|6794d9c6079d1503|step12-overlay
+client/src/pages/teacher/QuizEditPage.tsx|f2d48019e2431fa7|step12-overlay
+client/src/pages/teacher/QuizManagePage.tsx|a31d4fd7146b51a5|step12-overlay
+client/src/pages/teacher/RegradeDialog.tsx|3d401dc36c46a4e5|step12-overlay
+client/src/pages/teacher/TeacherQuizzesPage.tsx|1d895e78d3fb8dc5|step12-overlay
+client/src/pages/teacher/TeacherResultsPage.tsx|1a35e94a9741a430|step12-overlay
+client/src/routes/AdminRoutes.tsx|8edbf01b84b132d2|step13-overlay
+client/src/routes/TeacherRoutes.tsx|92db364592e7eed3|step12-overlay
+client/src/styles.css|460f715764af5e02|step13-overlay
+client/src/vite-env.d.ts|65996936fbb04291|step12-overlay
+client/tests/adminLogic.test.ts|126a3832ccb05c53|step13-overlay
+client/tests/autosave.test.ts|5d143da0278eaef0|step12-overlay
+client/tests/backup.test.ts|35c7d41799011166|step12-overlay
+client/tests/clock-format.test.ts|e51d9207105647ee|step12-overlay
+client/tests/fakes.ts|e4459c4ec3593383|step12-overlay
+client/tests/http.test.ts|38ae0b807f5d1684|step12-overlay
+client/tests/questionForm.test.ts|0e6e6056a31c2111|step12-overlay
+client/tests/quizForm.test.ts|dda01102efb39d1d|step12-overlay
+client/tests/static.test.ts|76417d01e580cb65|step13-overlay
+client/tests/teacherLogic.test.ts|9a4cbbd6cce21a6f|step12-overlay
+client/tests/ui/admin-ui.test.tsx|83c0a57415d17f00|step13-overlay
+client/tests/ui/auth-pages.test.tsx|973a2240cde76cf7|step12b-quality-overlay
+client/tests/ui/exam-page.test.tsx|20cc48a8bed6c321|step12b-quality-overlay
+client/tests/ui/fixtures.ts|e77efd9bb417454b|step12b-quality-overlay
+client/tests/ui/quiz-list.test.tsx|7e3ff0b3ad190302|step12b-quality-overlay
+client/tests/ui/teacher-ui.test.tsx|4092f3da2dc8d8ca|step12b-quality-overlay
+client/tests/zoned.test.ts|daca03102966e455|step12-overlay
+client/tsconfig.json|348939d8de2c68e0|step11-overlay
+client/vite.config.ts|9822ebee496f89a8|step12b-quality-overlay
+client/vitest.config.ts|f7ef9049e183df47|step12b-quality-overlay
+docker-compose.yml|98a4c6ab288075fb|step1
+docs/architecture/ACADEMIC_MODEL.md|c220fb05096c1b1b|step3a-overlay
+docs/architecture/ADMIN_APP.md|8318518af4301436|step13-overlay
+docs/architecture/ADR-002-auth.md|83f0164406c19392|step2-recommendations
+docs/architecture/ADR-003-import-jobs.md|aef31f6bd68997cf|step3c-overlay
+docs/architecture/ADR-004-sweeper-lease.md|def998ff8d4ec712|step6-overlay
+docs/architecture/EXAM_ENGINE.md|e773b971d4e04b6e|step8-overlay
+docs/architecture/MONITOR.md|56e0af8f8232b922|step8-overlay
+docs/architecture/QUESTION_BANK.md|c4a8225fa7803704|step4-private-bank-overlay
+docs/architecture/QUIZZES.md|e75079d42d087233|step6-overlay
+docs/architecture/RESULTS.md|b9b80c39294b2fcf|step7-overlay
+docs/architecture/STUDENT_APP.md|77b01caa5d1513b7|step11-overlay
+docs/architecture/TEACHER_APP.md|bbf9c59a2b1bc786|step13-overlay
+docs/decisions/D-01-result-visibility.md|30c214fb318b3bcb|step5-overlay
+docs/decisions/D-02-D-15-exam-day-powers.md|80636ef5637e9a82|step8-overlay
+docs/decisions/D-03-D-05-corrections.md|95d6d2b7a61e82f5|step7-overlay
+docs/decisions/D-11-D-12-deadlines.md|9099907c1474a262|step6-overlay
+docs/decisions/D-13-question-bank-policy.md|1ce6f51592f19fa5|step4-private-bank-overlay
+docs/decisions/D-16-quiz-access-mode.md|5a774772f3da2552|step5-overlay
+docs/decisions/D-17-official-attempt.md|bcd93ea6d48a1e6c|step7-overlay
+docs/decisions/D-18-audit-visibility.md|439a3fc8a3d4cc62|step8-overlay
+docs/decisions/D-19-D-21-student-app.md|7dd1db13aa518061|step11-overlay
+docs/decisions/DECISION_REGISTER.md|ec6fb43591248ff6|step12c-operations-overlay
+docs/operations/ADMIN_APP_QA.md|59ee6d402f1e0a27|step13-overlay
+docs/operations/BACKUP_RESTORE.md|ea3a0a8f0c69c27d|step10-overlay
+docs/operations/DEPLOY-CLIENT.md|849d5a2623615083|step11-overlay
+docs/operations/E2E_TESTING.md|6dc974c77d505c41|step13-overlay
+docs/operations/GO-LIVE-READINESS.md|f72e9bf78aba4fcc|step13-overlay
+docs/operations/LOAD_REPORT_TEMPLATE.md|8c69ba8f5c7cdb5b|step10-overlay
+docs/operations/LOAD_TESTING.md|88821593a43c56d2|step10-overlay
+docs/operations/MONITORING.md|c7b51887ceecb573|step12c-operations-overlay
+docs/operations/PILOT-PLAN.md|00a1a9c322f8abde|step12c-operations-overlay
+docs/operations/RUNBOOK-admin-recovery.md|0e7433c76ec09df3|step2-recommendations
+docs/operations/RUNBOOK-exam-day.md|97808da91b6a3028|step8-overlay
+docs/operations/RUNBOOK-imports.md|deb99feaeb7167b9|step3c-overlay
+docs/operations/STUDENT_APP_QA.md|55a05d860889e936|step11-overlay
+docs/operations/TEACHER_APP_QA.md|bade730bac58303b|step12-overlay
+docs/operations/evidence/README.md|0cda4d9befa35dee|step12c-operations-overlay
+docs/operations/restore-drills/TEMPLATE.md|4c6d2dcefed9e077|step10-overlay
+docs/security/SECURITY_REVIEW.md|3641aef72a2b7b20|step13-overlay
+e2e/package.json|40b9c3338f6dab0f|step12c-operations-overlay
+e2e/playwright.config.ts|b762e5804cc26f08|step12b-quality-overlay
+e2e/tests/a11y.spec.ts|69a1baf9394dc690|step13-e2e-fix2
+e2e/tests/admin-journey.spec.ts|cddc7db04c3e2f27|step13-e2e-fix2
+e2e/tests/auth.spec.ts|19d44e3ec2b5cf6a|step13-e2e-fix2
+e2e/tests/student-exam.spec.ts|6d8fa256bb945482|step12b-quality-overlay
+e2e/tests/support.ts|27f67817f6d02b70|step13-e2e-fix
+e2e/tests/teacher-journey.spec.ts|2b1a5513b02ceb6b|step12b-quality-overlay
+e2e/tests/two-factor.spec.ts|ba86c6197feb9b2d|step13-e2e-fix2
+e2e/tsconfig.json|4ec8d206c9099d4d|step12b-quality-overlay
+load/k6/README.md|a5b7d06bdb82a0fb|step10-overlay
+load/k6/exam.js|9851eb10389d21ac|step10-overlay
+ops/prometheus/alerts.yml|75a893aa3cd1109a|step12c-operations-overlay
+ops/prometheus/prometheus.yml|5189c497612520f3|step12c-operations-overlay
+package.json|73cd9192004d3dee|step12b-quality-overlay
+scripts/verify-all.ps1|8e3eb4ed01076a52|step12c-operations-overlay
+server/.env.example|6405dedbf9f8bf9b|step12c-operations-overlay
+server/eslint.config.js|32cae1d760761fc7|step1
+server/package.json|777572a74306a23b|step12b-quality-overlay
+server/src/app.ts|f176c08e0bf49d53|step12c-operations-overlay
+server/src/common/auth.ts|691e45c64a92e4f8|step2-recommendations
+server/src/common/crypto.ts|9e6d2d9896de5e46|step3b-overlay
+server/src/common/csrf.ts|256e5fcb3de07ac1|step2-overlay
+server/src/common/csv.ts|68dbe22efbee4a96|step3b-overlay
+server/src/common/errors.ts|5ec5b00c10567e71|step2-recommendations
+server/src/common/http.ts|14771321e418103d|step2-overlay
+server/src/common/logger.ts|bf150e9d46deb60b|step9-overlay
+server/src/common/metrics.ts|6ee4e5dd1fbd4b5a|step12c-operations-overlay
+server/src/common/mongo.ts|6259fe8b8fb8368e|step3a-overlay
+server/src/common/rateLimit.ts|de4ba92f5ce088a3|step2-overlay
+server/src/common/regex.ts|46fdc09154d3f72e|step13-overlay
+server/src/common/request.ts|c512444ce02df676|step3a-overlay
+server/src/common/totp.ts|f274d54af991067c|step2-overlay
+server/src/common/validate.ts|87cf754afe5730b5|step3a-overlay
+server/src/config/database.ts|0d9e7325a3a38ef4|step10-overlay
+server/src/config/env.ts|3c84069516e0b884|step12c-operations-overlay
+server/src/config/redis.ts|207f05017bf9fbbe|step2-overlay
+server/src/modules/academics/academics.dto.ts|da1411b07ee18149|step3a-overlay
+server/src/modules/academics/academics.models.ts|b9ab66154d6992fb|step3a-overlay
+server/src/modules/academics/academics.routes.ts|9bb6052b5607bdf4|step3a-overlay
+server/src/modules/academics/academics.schemas.ts|a834bd0d49e9d66a|step3a-overlay
+server/src/modules/academics/academics.service.ts|0ea3cc04ca354331|step3a-overlay
+server/src/modules/attempts/attempt.lookup.ts|e1a698665476a32b|step6-overlay
+server/src/modules/attempts/attempt.model.ts|103845237108336b|step8-overlay
+server/src/modules/attempts/attempt.routes.ts|80187bc00ea09783|step6-overlay
+server/src/modules/attempts/attempt.schemas.ts|e6292c039cdff6f8|step6-overlay
+server/src/modules/attempts/attempt.service.ts|c6e3b84e2875e45b|step12c-operations-overlay
+server/src/modules/attempts/attempt.sweeper.ts|4da5220590c254b2|step12c-operations-overlay
+server/src/modules/attempts/grading.ts|d7254df54961af8d|step7-overlay
+server/src/modules/audit/audit.model.ts|86a5c3acd28c5e9f|step8-overlay
+server/src/modules/audit/audit.query.ts|c2164d164e692eff|step8-overlay
+server/src/modules/audit/audit.service.ts|650066613f8e361b|step12c-operations-overlay
+server/src/modules/auth/auth.routes.ts|422d455e4142fe7f|step2-overlay
+server/src/modules/auth/auth.schemas.ts|1b8ed0cb708eae94|step2-overlay
+server/src/modules/auth/auth.service.ts|6f450ebf99fcfe86|step10-overlay
+server/src/modules/auth/password.service.ts|969763286bd19399|step2-overlay
+server/src/modules/auth/session.model.ts|465a8af287b04db1|step2-overlay
+server/src/modules/auth/token.service.ts|29cc31adfdcba84a|step2-overlay
+server/src/modules/health/health.routes.ts|d00de99a98ead105|step2-overlay
+server/src/modules/imports/import.models.ts|315fa50779a85eee|step3c-overlay
+server/src/modules/imports/import.routes.ts|1eab1776a804da2f|step3c-overlay
+server/src/modules/imports/import.service.ts|ccdfd86a2944df1e|step3c-overlay
+server/src/modules/imports/import.worker.ts|1313b05bb69b568e|step3c-overlay
+server/src/modules/index.ts|2e5376fbd84d0d37|step10-overlay
+server/src/modules/jobs/lease.model.ts|909ce8aecb3e6402|step6-overlay
+server/src/modules/monitor/monitor.routes.ts|bcf487bea1cb03cf|step8-overlay
+server/src/modules/monitor/monitor.rules.ts|a114b5af4f91026b|step8-overlay
+server/src/modules/monitor/monitor.schemas.ts|bfd96edee7452b00|step8-overlay
+server/src/modules/monitor/monitor.service.ts|88ce456f3e1a7c92|step8-overlay
+server/src/modules/ops/ops.metrics.ts|d7664a2786b5c9f4|step12c-operations-overlay
+server/src/modules/questions/question.dto.ts|57c7ea452a1beb7b|step4-private-bank-overlay
+server/src/modules/questions/question.model.ts|1db1f36c3096e8df|step4-private-bank-overlay
+server/src/modules/questions/question.routes.ts|3213732e33d341d8|step4-private-bank-overlay
+server/src/modules/questions/question.schemas.ts|d91930f2005f9057|step4-private-bank-overlay
+server/src/modules/questions/question.service.ts|9ee8d23db9e1f57a|step4-private-bank-overlay
+server/src/modules/quizzes/quiz.code.ts|211db96698eed45c|step5-overlay
+server/src/modules/quizzes/quiz.dto.ts|f066a4c09ad6bc53|step7-overlay
+server/src/modules/quizzes/quiz.model.ts|0b0674e96ee887e0|step7-overlay
+server/src/modules/quizzes/quiz.routes.ts|f244cacc97d19680|step5-overlay
+server/src/modules/quizzes/quiz.rules.ts|1744b6f83d141557|step6-overlay
+server/src/modules/quizzes/quiz.schemas.ts|b2879124d275a24b|step7-overlay
+server/src/modules/quizzes/quiz.service.ts|ba6533e081724522|step7-overlay
+server/src/modules/results/results.routes.ts|9601fa966573f83e|step7-overlay
+server/src/modules/results/results.rules.ts|a83b6dc128f3d5b0|step7-overlay
+server/src/modules/results/results.schemas.ts|a62cd9a2c068fa2d|step7-overlay
+server/src/modules/results/results.service.ts|7d7c3ccdfb50bf7f|step7-overlay
+server/src/modules/users/admin.routes.ts|2ff251fb3a9f2947|step13-overlay
+server/src/modules/users/admin.service.ts|63f03086fd77cf6c|step13-overlay
+server/src/modules/users/user.dto.ts|e11c872ac44e73d5|step2-overlay
+server/src/modules/users/user.model.ts|42f4c40e00759c62|step2-overlay
+server/src/scripts/load-spec.ts|df99c5f26281cb16|step10-overlay
+server/src/scripts/recover-admin.ts|e835da1bd4713885|step2-recommendations
+server/src/scripts/restore-check.ts|b80b6a6449eee50b|step10-overlay
+server/src/scripts/seed-admin.ts|5f56c319f7c779b0|step2-recommendations
+server/src/scripts/seed-load-data.ts|91abcb6a0f772a8c|step10-overlay
+server/src/scripts/verify-load-run.ts|7711228e22589774|step10-overlay
+server/src/server.ts|a82813c7bb44afe3|step12c-operations-overlay
+server/src/worker.ts|3085d6c22135acfd|step12c-operations-overlay
+server/tests/academics.test.ts|05722fe92aace78e|step3a-overlay
+server/tests/admin-search.test.ts|2c81c2b8601f0b13|step13-overlay
+server/tests/admin.test.ts|a1f003c7074d8b54|step2-recommendations
+server/tests/attempts.test.ts|4f2c608fe1aafd6d|step6-overlay
+server/tests/auth.test.ts|454d6a977e1fc084|step2-recommendations
+server/tests/csv.test.ts|79b14cded2bf4985|step3b-overlay
+server/tests/e2e-server.ts|0b0eaecc8fcf6f11|step13-e2e-fix
+server/tests/e2e.test.ts|5fe1ad63bdfee25c|step9-overlay
+server/tests/env.test.ts|0c28d50c93e104c2|step11-overlay
+server/tests/grading.test.ts|16764ea782c8d875|step7-overlay
+server/tests/health.test.ts|38e69143504542db|step2-overlay
+server/tests/helpers.ts|ea36a3214eaaafbb|step10-overlay
+server/tests/import.test.ts|0a1504590c9570ee|step3c-overlay
+server/tests/load-mode.test.ts|e9125394e8435342|step10-overlay
+server/tests/load-spec.test.ts|10ed9fb5a9d38f75|step10-overlay
+server/tests/metrics-endpoint.test.ts|3140b739d89969ff|step12c-operations-overlay
+server/tests/metrics.test.ts|f6b13cbd5aaafc5a|step12c-operations-overlay
+server/tests/monitor-rules.test.ts|09e645756db573f1|step8-overlay
+server/tests/monitor.test.ts|e6a797ea1b3bf0cf|step8-overlay
+server/tests/permissions.test.ts|c79bb2ce32d24869|step2-recommendations
+server/tests/questions.test.ts|d96ca11cc3312454|step4-private-bank-overlay
+server/tests/quiz-rules.test.ts|1f9c82942e841a97|step5-overlay
+server/tests/quizzes.test.ts|cee3deb7c5ff9468|step6-overlay
+server/tests/results-rules.test.ts|3258818c75e1e513|step7-overlay
+server/tests/results.test.ts|be1a50936f4bfafc|step7-overlay
+server/tests/security.test.ts|7e02926b36cd7720|step11-overlay
+server/tests/unit.test.ts|bf3f917d65da01ef|step2-recommendations
+server/tsconfig.build.json|753f988880a57edd|step1
+server/tsconfig.json|85ffe393114a3011|step1
+server/vitest.config.ts|7b45ac41f6aff1e3|step2-overlay
+'@
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$sha = [System.Security.Cryptography.SHA256]::Create()
+$bad = @()
+$count = 0
+foreach ($line in ($manifest -split "`r?`n" | Where-Object { $_ -ne '' })) {
+  $count++
+  $p, $want, $zip = $line.Split('|')
+  $full = Join-Path $root ($p -replace '/', '\')
+  if (-not (Test-Path -LiteralPath $full)) { $bad += [pscustomobject]@{ File = $p; Problem = 'MISSING'; Zip = $zip }; continue }
+  $text = [System.IO.File]::ReadAllText($full, $utf8).Replace("`r`n", "`n")
+  $got = ([BitConverter]::ToString($sha.ComputeHash($utf8.GetBytes($text))) -replace '-', '').ToLower().Substring(0, 16)
+  if ($got -ne $want) { $bad += [pscustomobject]@{ File = $p; Problem = 'DIFFERS'; Zip = $zip } }
+}
+if ($bad.Count -eq 0) { Write-Host "All $count files match the last delivery." -ForegroundColor Green; exit 0 }
+Write-Host "$($bad.Count) of $count files differ from the last delivery:" -ForegroundColor Yellow
+$bad | Sort-Object Zip, File | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+Write-Host 'Zips to extract, in this order (only if you did not edit those files yourself):' -ForegroundColor Cyan
+foreach ($z in $order) {
+  $n = @($bad | Where-Object { $_.Zip -eq $z }).Count
+  if ($n -gt 0) { Write-Host ("  Expand-Archive -Force `"`$env:USERPROFILE\Downloads\cognition-iq-{0}.zip`" .     # {1} file(s)" -f $z, $n) }
+}
+exit 1

@@ -1,5 +1,5 @@
 import { metrics } from '../../common/metrics';
-import { Types, type FilterQuery } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { AppError, Errors } from '../../common/errors';
 import type { Logger } from '../../common/logger';
@@ -437,7 +437,7 @@ export class AttemptService {
   /** Closes attempts whose deadline + grace has passed. Used by the sweeper and the teacher's "finalize expired" action. */
   async finalizeExpired(opts: { quizId?: string; limit?: number } = {}): Promise<number> {
     const now = this.now();
-    const filter: FilterQuery<IAttempt> = { status: 'in_progress', endsAt: { $lt: new Date(now.getTime() - this.d.graceMs) } };
+    const filter: QueryFilter<IAttempt> = { status: 'in_progress', endsAt: { $lt: new Date(now.getTime() - this.d.graceMs) } };
     if (opts.quizId) filter.quizId = opts.quizId;
     const rows = await Attempt.find(filter).sort({ endsAt: 1 }).limit(opts.limit ?? 200).select('_id');
     for (const r of rows) await this.finalize(r._id, 'auto_submitted', now);

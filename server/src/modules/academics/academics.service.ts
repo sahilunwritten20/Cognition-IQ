@@ -1,4 +1,4 @@
-import { Types, type FilterQuery, type HydratedDocument } from 'mongoose';
+import { Types, type QueryFilter, type HydratedDocument } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { Errors } from '../../common/errors';
 import { duplicateKey } from '../../common/mongo';
@@ -101,7 +101,7 @@ export class AcademicsService {
   // ------------------------------------------------------------------ departments
   async listDepartments(actor: AuthContext, q: Q<typeof S.departmentList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<IDepartment> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IDepartment> = { collegeId: actor.collegeId };
     if (hod) filter._id = hod;
     if (!q.includeArchived) filter.archivedAt = null;
     const [docs, total] = await Promise.all([
@@ -136,7 +136,7 @@ export class AcademicsService {
   // ------------------------------------------------------------------ academic years
   async listYears(actor: AuthContext, q: Q<typeof S.yearList>) {
     this.hodDepartment(actor); // read access check only: years are college-wide
-    const filter: FilterQuery<IAcademicYear> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IAcademicYear> = { collegeId: actor.collegeId };
     if (!q.includeArchived) filter.archivedAt = null;
     const [docs, total] = await Promise.all([
       AcademicYear.find(filter).sort({ startDate: -1 }).skip(skip(q)).limit(q.pageSize),
@@ -188,7 +188,7 @@ export class AcademicsService {
   // ------------------------------------------------------------------ classes
   async listClasses(actor: AuthContext, q: Q<typeof S.classList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<ISchoolClass> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<ISchoolClass> = { collegeId: actor.collegeId };
     const dept = hod ?? q.departmentId; // a HOD's own department always wins over any query value
     if (dept) filter.departmentId = dept;
     if (q.academicYearId) filter.academicYearId = q.academicYearId;
@@ -233,7 +233,7 @@ export class AcademicsService {
   // ------------------------------------------------------------------ divisions
   async listDivisions(actor: AuthContext, q: Q<typeof S.divisionList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<IDivision> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IDivision> = { collegeId: actor.collegeId };
     if (hod) filter.departmentId = hod;
     if (q.classId) filter.classId = q.classId;
     if (!q.includeArchived) filter.archivedAt = null;
@@ -281,7 +281,7 @@ export class AcademicsService {
   // ------------------------------------------------------------------ subjects
   async listSubjects(actor: AuthContext, q: Q<typeof S.subjectList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<ISubject> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<ISubject> = { collegeId: actor.collegeId };
     const dept = hod ?? q.departmentId;
     if (dept) filter.departmentId = dept;
     if (!q.includeArchived) filter.archivedAt = null;
@@ -372,7 +372,7 @@ export class AcademicsService {
 
   async listEnrollments(actor: AuthContext, q: Q<typeof S.enrollmentList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<IEnrollment> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IEnrollment> = { collegeId: actor.collegeId };
     if (hod) filter.departmentId = hod;
     if (q.academicYearId) filter.academicYearId = q.academicYearId;
     if (q.classId) filter.classId = q.classId;
@@ -479,7 +479,7 @@ export class AcademicsService {
 
   async listAssignments(actor: AuthContext, q: Q<typeof S.assignmentList>) {
     const hod = this.hodDepartment(actor);
-    const filter: FilterQuery<ITeachingAssignment> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<ITeachingAssignment> = { collegeId: actor.collegeId };
     if (hod) filter.departmentId = hod;
     if (!q.includeInactive) filter.active = true;
     if (q.teacherId) filter.teacherId = q.teacherId;

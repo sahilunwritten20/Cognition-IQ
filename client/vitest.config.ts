@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
-// The client's logic (HTTP, clock, local backup, autosave) is plain TypeScript with injected dependencies: it is tested without a browser.
+// Logic tests run in plain node; screen tests opt in to a simulated browser with `// @vitest-environment jsdom` at the top of the file.
+// The screens use the automatic JSX runtime, like the app build.
 export default defineConfig({
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  esbuild: { jsx: 'automatic' },
+  test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'] },
 });

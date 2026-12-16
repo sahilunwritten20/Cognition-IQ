@@ -1,4 +1,5 @@
-import { Types, type FilterQuery, type UpdateQuery } from 'mongoose';
+import { escapeRegex } from '../../common/regex';
+import { Types, type QueryFilter, type UpdateQuery } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { Errors } from '../../common/errors';
 import { AuditService } from '../audit/audit.service';
@@ -31,11 +32,15 @@ export class UserAdminService {
 
   async list(
     actor: AuthContext,
-    q: { status?: UserStatus; role?: Role; page: number; pageSize: number },
+    q: { status?: UserStatus; role?: Role; q?: string; page: number; pageSize: number },
   ): Promise<{ items: PublicUser[]; page: number; pageSize: number; total: number }> {
-    const filter: FilterQuery<IUser> = { collegeId: actor.collegeId, deletedAt: null };
+    const filter: QueryFilter<IUser> = { collegeId: actor.collegeId, deletedAt: null };
     if (q.status) filter.status = q.status;
     if (q.role) filter.role = q.role;
+    if (q.q) {
+      const needle = { $regex: escapeRegex(q.q), $options: 'i' }; // user input is escaped: it can never be a pattern
+      filter.$or = [{ loginId: needle }, { name: needle }];
+    }
     const [docs, total] = await Promise.all([
       User.find(filter)
         .sort({ createdAt: -1, _id: -1 })

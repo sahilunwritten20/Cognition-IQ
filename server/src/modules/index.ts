@@ -1,4 +1,3 @@
-
 import { Router, type RequestHandler } from 'express';
 import { Types } from 'mongoose';
 import { createGuards } from '../common/auth';
@@ -171,70 +170,36 @@ export function createApiModules(
   const guards = createGuards(tokens);
   const allowedOrigin = new URL(cfg.clientOrigin).origin;
 
-  /*
-   * Capture the mounted router prefix while Express is inside the router.
-   * Do not read req.baseUrl later in the response "finish" callback:
-   * Express may restore it after the mounted router has completed.
-   */
+const mount = (v1: Router): void => {
+  // Capture the complete mounted prefix while Express is inside the
+  // feature router. req.baseUrl is reset after router execution finishes.
   const captureMetricPrefix: RequestHandler = (req, res, next) => {
-    res.locals.metricRoutePrefix = req.baseUrl;
+    res.locals.metricBaseUrl = req.baseUrl;
     next();
   };
 
-  const mount = (v1: Router): void => {
-    v1.use(
-      '/auth',
-      captureMetricPrefix,
-      authRouter(auth, guards, {
-        allowedOrigin,
-        cookieSecure: cfg.cookieSecure,
-        refreshTtlMs,
-      }),
-    );
-
-    v1.use('/admin', captureMetricPrefix, adminRouter(admin, guards));
-    v1.use('/academics', captureMetricPrefix, academicsRouter(academics, guards));
-    v1.use('/imports', captureMetricPrefix, importRouter(imports, guards));
-    v1.use('/questions', captureMetricPrefix, questionRouter(questions, guards));
-
-    // Capture the /quizzes prefix before the independently mounted quiz routers.
-    v1.use('/quizzes', captureMetricPrefix);
-    v1.use('/quizzes', quizRouter(quizzes, guards));
-    v1.use('/quizzes', resultsRouter(results, guards));
-    v1.use('/quizzes', monitorRouter(monitor, guards));
-
-    v1.use('/audit', captureMetricPrefix, auditRouter(auditQuery, guards));
-    v1.use(
-      '/student/quizzes',
-      captureMetricPrefix,
-      studentQuizRouter(quizzes, guards),
-    );
-
-    v1.use(
-      '/student',
-      captureMetricPrefix,
-      studentExamRouter(attempts, guards),
-    );
-    v1.use('/student', studentResultsRouter(results, guards));
+  const mountRouter = (path: string, router: Router): void => {
+    v1.use(path, captureMetricPrefix, router);
   };
 
-  return {
-    mount,
-    passwords,
-    tokens,
-    audit,
-    auth,
-    admin,
-    academics,
-    questions,
-    quizzes,
-    attempts,
-    sweeper,
-    results,
-    monitor,
-    imports,
-    importWorker,
-    guards,
-    collegeId,
-  };
+  mountRouter('/auth', authRouter(auth, guards, {
+    allowedOrigin,
+    cookieSecure: cfg.cookieSecure,
+    refreshTtlMs,
+  }));
+
+  mountRouter('/admin', adminRouter(admin, guards));
+  mountRouter('/academics', academicsRouter(academics, guards));
+  mountRouter('/imports', importRouter(imports, guards));
+  mountRouter('/questions', questionRouter(questions, guards));
+  mountRouter('/quizzes', quizRouter(quizzes, guards));
+  mountRouter('/quizzes', resultsRouter(results, guards));
+  mountRouter('/quizzes', monitorRouter(monitor, guards));
+  mountRouter('/audit', auditRouter(auditQuery, guards));
+  mountRouter('/student/quizzes', studentQuizRouter(quizzes, guards));
+  mountRouter('/student', studentExamRouter(attempts, guards));
+  mountRouter('/student', studentResultsRouter(results, guards));
+};
+
+  return { mount, passwords, tokens, audit, auth, admin, academics, questions, quizzes, attempts, sweeper, results, monitor, imports, importWorker, guards, collegeId };
 }

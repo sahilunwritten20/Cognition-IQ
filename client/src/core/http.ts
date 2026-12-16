@@ -33,10 +33,10 @@ export interface RequestOptions {
   body?: unknown;
   /** false = no Authorization header and no automatic refresh (login, refresh itself). */
   auth?: boolean;
-
   /** 'text' for downloads such as a CSV export (errors are still the JSON envelope). */
   as?: 'json' | 'text';
-
+  /** Overrides the default JSON request content type. */
+  contentType?: string;
 }
 
 /**
@@ -110,12 +110,27 @@ export class HttpClient {
   }
 
   private async send<T>(method: string, path: string, opts: RequestOptions): Promise<T> {
-    const headers: Record<string, string> = { 'X-Requested-With': 'cognition-iq', Accept: 'application/json' };
-    let body: string | undefined;
-    if (opts.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      body = JSON.stringify(opts.body);
-    }
+const headers: Record<string, string> = {
+  'X-Requested-With': 'cognition-iq',
+  Accept: 'application/json',
+};
+
+let body: BodyInit | undefined;
+
+if (opts.body !== undefined) {
+  const contentType = opts.contentType ?? 'application/json';
+  headers['Content-Type'] = contentType;
+
+  if (contentType === 'application/json') {
+    body = JSON.stringify(opts.body);
+  } else if (typeof opts.body === 'string') {
+    body = opts.body;
+  } else {
+    throw new TypeError(
+      `Request body must be a string when content type is "${contentType}".`,
+    );
+  }
+}
     if (opts.auth !== false && this.token) headers.Authorization = `Bearer ${this.token}`;
 
     const ctrl = new AbortController();
@@ -135,8 +150,6 @@ export class HttpClient {
           throw ctrl.signal.aborted ? new ApiError(0, 'TIMEOUT', 'The server took too long to answer.') : new ApiError(0, 'NETWORK', 'The download was interrupted.');
         }
       }
-
-
       let data: unknown = null;
       try {
         data = await res.json();
