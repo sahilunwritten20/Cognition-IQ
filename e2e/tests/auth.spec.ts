@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { USERS, uiLogin } from './support';
 
 test.describe('signing in', () => {
+  test.describe.configure({ retries: 0 }); // one test changes a password for good: repeating it would fail for a different reason
   test('a wrong password is explained, and a right one opens the quiz list', async ({ page }) => {
     await uiLogin(page, { loginId: USERS.s1.loginId, password: 'not-the-password' });
     await expect(page.getByRole('alert')).toContainText('Invalid login ID or password');

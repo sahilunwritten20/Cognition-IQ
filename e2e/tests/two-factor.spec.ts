@@ -3,6 +3,8 @@ import { totpCode } from '../../server/src/common/totp';
 import { uiLogin, USERS } from './support';
 
 // An administrator without two-factor must set it up before anything else, then sign in with the code.
+// No retries: enrolling can only happen once for this account.
+test.describe.configure({ retries: 0 });
 test('a new administrator is forced to set up two-factor sign-in, and can then sign in with the code', async ({ page }) => {
   test.slow(); // a one-time code cannot be used twice: signing in needs the NEXT 30-second code
   await uiLogin(page, USERS.admin2);

@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { scan, uiLogin, uiLoginAdmin } from './support';
 
 // One administrator session (a rotating refresh cookie cannot be shared between tests), the whole setup story through the screens.
-test.describe.configure({ mode: 'serial' });
+// No retries: the authenticator code of this minute is spent by the first attempt, and the accounts it creates cannot be created twice.
+test.describe.configure({ mode: 'serial', retries: 0 });
 
 const CSV = ['loginId,name,rollNo,departmentCode,classCode,divisionName', 'imp.one,Import One,21,CS,FYCS,A', 'imp.two,Import Two,22,CS,FYCS,A', 'imp.bad,Bad Row,23,NOPE,FYCS,A'].join('\n');
 
@@ -21,24 +22,25 @@ test.describe('an administrator sets up the college', () => {
 
   test('signs in with the password and the authenticator code', async () => {
     await uiLoginAdmin(admin);
-    await expect(admin.getByRole('heading', { name: 'Administrator' })).toBeVisible();
-    await expect(admin.getByRole('heading', { name: 'Setting up the college' })).toBeVisible();
+    // exact: the placeholder page for other staff says "Hello, College Administrator", which must not pass for the real home page
+    await expect(admin.getByRole('heading', { name: 'Administrator', exact: true })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: 'Setting up the college', exact: true })).toBeVisible();
   });
 
   test('adds, renames and archives a department; the form explains a bad code', async () => {
     await admin.getByRole('link', { name: 'College structure' }).click();
     await admin.getByRole('button', { name: 'Add a department' }).click();
-    await admin.getByLabel('Code').fill('x');
-    await admin.getByLabel('Name').fill('Mathematics');
+    await admin.getByLabel('Code', { exact: true }).fill('x');
+    await admin.getByLabel('Name', { exact: true }).fill('Mathematics');
     await admin.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await expect(admin.getByText(/The code is 2 to 20 letters/)).toBeVisible();
-    await admin.getByLabel('Code').fill('math');
+    await admin.getByLabel('Code', { exact: true }).fill('math');
     await admin.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     const row = admin.getByRole('row', { name: /MATH/ });
     await expect(row).toContainText('Mathematics'); // the code was stored in capitals
 
     await row.getByRole('button', { name: 'Rename' }).click();
-    await admin.getByLabel('Name').fill('Applied Mathematics');
+    await admin.getByLabel('Name', { exact: true }).fill('Applied Mathematics');
     await admin.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await expect(admin.getByRole('row', { name: /MATH/ })).toContainText('Applied Mathematics');
 
@@ -53,10 +55,10 @@ test.describe('an administrator sets up the college', () => {
     await admin.getByRole('link', { name: 'People' }).click();
     await admin.getByRole('button', { name: 'New staff account' }).click();
     await admin.getByLabel('Full name').fill('Prof. N. Joshi');
-    await admin.getByLabel('Login ID').fill('Joshi.Teacher');
+    await admin.getByLabel('Login ID', { exact: true }).fill('Joshi.Teacher'); // exact: the search box above is "Find by name or login ID"
     await admin.getByRole('dialog').getByRole('button', { name: 'Create account' }).click();
     await expect(admin.getByText(/Choose the department/)).toBeVisible(); // a teacher needs a department
-    await admin.getByLabel('Department').selectOption({ label: 'CS - Computer Science' });
+    await admin.getByLabel('Department', { exact: true }).selectOption({ label: 'CS - Computer Science' });
     await admin.getByRole('dialog').getByRole('button', { name: 'Create account' }).click();
     teacherPassword = ((await admin.getByLabel('Temporary password for joshi.teacher').textContent()) ?? '').trim();
     expect(teacherPassword.length).toBeGreaterThanOrEqual(10);

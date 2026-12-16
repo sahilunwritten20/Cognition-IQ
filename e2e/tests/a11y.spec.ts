@@ -22,6 +22,9 @@ test.describe('accessibility scan', () => {
     await page.getByRole('button', { name: 'Submit exam' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await scan(page, 'submit confirmation');
+    // Finish the exam: a running attempt makes student imports wait (by design), which the administrator journey would then wait for.
+    await page.getByRole('dialog').getByRole('button', { name: 'Submit exam' }).click();
+    await expect(page.getByRole('heading', { name: 'Your exam has been submitted' })).toBeVisible();
   });
 
   test('teacher screens: quiz list, question editor, quiz builder, quiz page, monitor, results', async ({ page, request }) => {
