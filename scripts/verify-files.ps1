@@ -6,7 +6,7 @@
   To fix stale files: extract the listed zips in the order printed, newest LAST (an older zip extracted after a newer one reverts files).
 #>
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$order = @('step1', 'step2-overlay', 'step2-fix', 'step2-recommendations', 'step3a-overlay', 'step3b-overlay', 'step3c-overlay', 'step4-private-bank-overlay', 'step5-overlay', 'step6-overlay', 'step7-overlay', 'step8-overlay', 'step9-overlay', 'step9-fix', 'step10-overlay', 'step11-overlay', 'step12-overlay', 'step12b-quality-overlay', 'step12c-operations-overlay', 'step13-overlay', 'step13-e2e-fix', 'step13-e2e-fix2')
+$order = @('step1', 'step2-overlay', 'step2-fix', 'step2-recommendations', 'step3a-overlay', 'step3b-overlay', 'step3c-overlay', 'step4-private-bank-overlay', 'step5-overlay', 'step6-overlay', 'step7-overlay', 'step8-overlay', 'step9-overlay', 'step9-fix', 'step10-overlay', 'step11-overlay', 'step12-overlay', 'step12b-quality-overlay', 'step12c-operations-overlay', 'step13-overlay', 'step13-e2e-fix', 'step13-e2e-fix2', 'step13-e2e-fix3')
 $manifest = @'
 .github/dependabot.yml|0423bb70ee6a8aa8|step9-overlay
 .github/workflows/ci.yml|ed24845b76066e61|step1
@@ -146,10 +146,10 @@ docs/security/SECURITY_REVIEW.md|3641aef72a2b7b20|step13-overlay
 e2e/package.json|40b9c3338f6dab0f|step12c-operations-overlay
 e2e/playwright.config.ts|b762e5804cc26f08|step12b-quality-overlay
 e2e/tests/a11y.spec.ts|69a1baf9394dc690|step13-e2e-fix2
-e2e/tests/admin-journey.spec.ts|cddc7db04c3e2f27|step13-e2e-fix2
+e2e/tests/admin-journey.spec.ts|d1e4b7ba9aa382f3|step13-e2e-fix3
 e2e/tests/auth.spec.ts|19d44e3ec2b5cf6a|step13-e2e-fix2
 e2e/tests/student-exam.spec.ts|6d8fa256bb945482|step12b-quality-overlay
-e2e/tests/support.ts|27f67817f6d02b70|step13-e2e-fix
+e2e/tests/support.ts|997b1905283e7262|step13-e2e-fix3
 e2e/tests/teacher-journey.spec.ts|2b1a5513b02ceb6b|step12b-quality-overlay
 e2e/tests/two-factor.spec.ts|ba86c6197feb9b2d|step13-e2e-fix2
 e2e/tsconfig.json|4ec8d206c9099d4d|step12b-quality-overlay

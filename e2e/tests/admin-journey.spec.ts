@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { scan, uiLogin, uiLoginAdmin } from './support';
+import { expectHeading, scan, uiLogin, uiLoginAdmin, watchPage } from './support';
 
 // One administrator session (a rotating refresh cookie cannot be shared between tests), the whole setup story through the screens.
 // No retries: the authenticator code of this minute is spent by the first attempt, and the accounts it creates cannot be created twice.
@@ -10,11 +10,13 @@ const CSV = ['loginId,name,rollNo,departmentCode,classCode,divisionName', 'imp.o
 
 test.describe('an administrator sets up the college', () => {
   let admin: Page;
+  let problems: string[] = [];
   let teacherPassword = '';
   let studentPassword = '';
 
   test.beforeAll(async ({ browser }) => {
     admin = await (await browser.newContext()).newPage();
+    problems = watchPage(admin);
   });
   test.afterAll(async () => {
     await admin.context().close();
@@ -23,8 +25,8 @@ test.describe('an administrator sets up the college', () => {
   test('signs in with the password and the authenticator code', async () => {
     await uiLoginAdmin(admin);
     // exact: the placeholder page for other staff says "Hello, College Administrator", which must not pass for the real home page
-    await expect(admin.getByRole('heading', { name: 'Administrator', exact: true })).toBeVisible();
-    await expect(admin.getByRole('heading', { name: 'Setting up the college', exact: true })).toBeVisible();
+    await expectHeading(admin, 'Administrator', problems); // on failure this says what the screen shows instead
+    await expectHeading(admin, 'Setting up the college', problems);
   });
 
   test('adds, renames and archives a department; the form explains a bad code', async () => {

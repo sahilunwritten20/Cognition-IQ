@@ -109,7 +109,36 @@ export async function resultRows(request: APIRequestContext, quizId: string, tok
 export async function uiLoginAdmin(page: Page, u: { loginId: string; password: string } = USERS.admin, secret: string = ADMIN_TOTP_SECRET): Promise<void> {
   await uiLogin(page, u);
   await page.getByLabel('Authenticator code').fill(totpCode(secret, Date.now()));
+  // Look at the server's answer to the code, so a rejected code is reported as such instead of as "heading not found".
+  const answered = page.waitForResponse((r) => r.url().includes('/auth/2fa/verify'));
   await page.getByRole('button', { name: 'Verify' }).click();
+  const res = await answered;
+  if (!res.ok()) throw new Error(`The authenticator code of ${u.loginId} was refused: ${res.status()} ${(await res.text()).slice(0, 300)}`);
+}
+
+/** Collects what went wrong in the page while a test runs: script errors, console errors and failed API calls. */
+export function watchPage(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('pageerror', (e) => seen.push(`script error: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') seen.push(`console error: ${m.text().slice(0, 300)}`);
+  });
+  page.on('response', (r) => {
+    if (r.status() >= 400 && r.url().includes('/api/')) seen.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
+  });
+  return seen;
+}
+
+/** Waits for a page's main heading; when it does not appear, says what IS on the screen (address, headings, alerts, problems seen). */
+export async function expectHeading(page: Page, name: string, seen: string[] = []): Promise<void> {
+  try {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  } catch {
+    const headings = await page.getByRole('heading').allInnerTexts().catch(() => [] as string[]);
+    const alerts = await page.getByRole('alert').allInnerTexts().catch(() => [] as string[]);
+    const text = ((await page.locator('body').innerText().catch(() => '')) || '(the page is blank)').replace(/\s+/g, ' ').slice(0, 400);
+    throw new Error(`Expected the page "${name}" but the browser is at ${page.url()}\n  headings on screen: ${JSON.stringify(headings)}\n  alerts on screen: ${JSON.stringify(alerts)}\n  page text: ${text}\n  problems seen: ${JSON.stringify(seen)}`);
+  }
 }
 
 /**
