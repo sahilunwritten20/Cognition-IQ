@@ -33,10 +33,10 @@ export interface RequestOptions {
   body?: unknown;
   /** false = no Authorization header and no automatic refresh (login, refresh itself). */
   auth?: boolean;
-
   /** 'text' for downloads such as a CSV export (errors are still the JSON envelope). */
   as?: 'json' | 'text';
-
+  /** With a string body: send it as-is with this Content-Type (a CSV upload) instead of JSON. */
+  contentType?: string;
 }
 
 /**
@@ -113,8 +113,13 @@ export class HttpClient {
     const headers: Record<string, string> = { 'X-Requested-With': 'cognition-iq', Accept: 'application/json' };
     let body: string | undefined;
     if (opts.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      body = JSON.stringify(opts.body);
+      if (typeof opts.body === 'string' && opts.contentType) {
+        headers['Content-Type'] = opts.contentType;
+        body = opts.body;
+      } else {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify(opts.body);
+      }
     }
     if (opts.auth !== false && this.token) headers.Authorization = `Bearer ${this.token}`;
 
@@ -135,8 +140,6 @@ export class HttpClient {
           throw ctrl.signal.aborted ? new ApiError(0, 'TIMEOUT', 'The server took too long to answer.') : new ApiError(0, 'NETWORK', 'The download was interrupted.');
         }
       }
-
-
       let data: unknown = null;
       try {
         data = await res.json();

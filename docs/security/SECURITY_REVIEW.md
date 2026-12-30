@@ -22,13 +22,12 @@ evidence exists and a human reviewer has signed it.
 | Protective headers (Helmet), `no-store` on API responses | `security.test.ts` |
 | The whole flow works with real logins across all roles | `e2e.test.ts` |
 | Client: no HTML injection or dynamic code, storage touched only by one helper and never holding a token, only the released-results screen knows an answer key, all requests through one HTTP client | `client/tests/static.test.ts` |
-
 | Teacher code is a separate lazily loaded chunk (students never download it); only teacher modules may handle an answer key | `client/tests/static.test.ts` |
 | Teacher/HOD form rules, time-zone conversion, regrade request and monitor helpers | `client/tests/questionForm.test.ts`, `quizForm.test.ts`, `zoned.test.ts`, `teacherLogic.test.ts` |
 | `/metrics` does not exist without a token, refuses a wrong one, labels routes by pattern (never ids), contains no personal data; a failed audit write and the sweeper's heartbeat are counted | `server/tests/metrics.test.ts`, `metrics-endpoint.test.ts` |
+| User search treats typed text literally (escaped before it becomes a pattern), is bounded, and is SUPER_ADMIN only | `server/tests/admin-search.test.ts` |
+| Administrator screens are a lazily loaded chunk (nobody else downloads them); the audit page offers no way to change an entry and hides anything that looks like a secret; temporary passwords are shown or downloaded once and never reach the audit log | `client/tests/static.test.ts`, `client/tests/ui/admin-ui.test.tsx`, `e2e/tests/admin-journey.spec.ts` |
 | Whole-classroom flow in a real browser (desktop and phone), failure recovery, and an automated WCAG A/AA scan of every main screen | `e2e/tests/*.spec.ts` (`npm run test:e2e`) |
-
-
 | Client autosave never loses an answer (cumulative requests, sequence numbers, retries, two-tab conflict, time-up, lost session) and the HTTP layer refreshes tokens safely | `client/tests/autosave.test.ts`, `http.test.ts`, `backup.test.ts` |
 | Which address is "the client" (per-IP limits and audit IPs) follows `TRUST_PROXY_HOPS` | `security.test.ts` |
 

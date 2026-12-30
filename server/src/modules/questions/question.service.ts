@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
+import type { QueryFilter, Types, UpdateQuery } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { Errors } from '../../common/errors';
 import type { RequestMeta } from '../../common/request';
@@ -56,7 +56,7 @@ export class QuestionService {
   }
 
   async list(actor: AuthContext, q: ListInput, meta: RequestMeta) {
-    const filter: FilterQuery<IQuestion> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IQuestion> = { collegeId: actor.collegeId };
     if (actor.role === 'TEACHER') {
       const subjects = await this.teacherSubjects(actor);
       const wanted = q.subjectId?.toLowerCase();
@@ -90,7 +90,7 @@ export class QuestionService {
   }
 
   async get(actor: AuthContext, id: string, meta: RequestMeta) {
-    const filter: FilterQuery<IQuestion> = { _id: id, collegeId: actor.collegeId };
+    const filter: QueryFilter<IQuestion> = { _id: id, collegeId: actor.collegeId };
     if (actor.role === 'TEACHER') {
       filter.subjectId = { $in: await this.teacherSubjects(actor) };
       filter.createdBy = actor.userId; // someone else's question is simply "not found"

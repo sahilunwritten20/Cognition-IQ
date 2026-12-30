@@ -13,11 +13,11 @@ import { QuizListPage } from './pages/QuizListPage';
 import { QuizStartPage } from './pages/QuizStartPage';
 import { ResultDetailPage, ResultsListPage } from './pages/ResultsPages';
 import { StaffPlaceholder } from './pages/StaffPlaceholder';
-
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 
 // Teacher and HOD screens are a separate chunk: students never download them.
 const TeacherRoutes = lazy(() => import('./routes/TeacherRoutes'));
+const AdminRoutes = lazy(() => import('./routes/AdminRoutes'));
 
 function Unreachable({ path }: { path: string }) {
   const auth = useAuth();
@@ -71,7 +71,6 @@ function Screens() {
   if (auth.status === 'anon') return <LoginPage />;
 
   if (auth.pending.includes('change_password')) return <ChangePasswordPage />; // nothing else is reachable until it is done
-
   if (auth.pending.includes('setup_2fa')) return <TwoFactorSetupPage />; // HOD and administrators must use two-factor sign-in
   if (auth.user?.role === 'TEACHER' || auth.user?.role === 'HOD') {
     return (
@@ -86,7 +85,19 @@ function Screens() {
       </Suspense>
     );
   }
-
+  if (auth.user?.role === 'SUPER_ADMIN') {
+    return (
+      <Suspense
+        fallback={
+          <Layout title="Loading" minimal>
+            <Spinner label="Loading..." />
+          </Layout>
+        }
+      >
+        <AdminRoutes path={path} />
+      </Suspense>
+    );
+  }
   if (auth.user?.role !== 'STUDENT') return <StaffPlaceholder />;
 
   if (path === '/' || path === '/login') return <QuizListPage />;

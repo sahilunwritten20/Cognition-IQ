@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import type { AuthContext, Guards } from '../../common/auth';
 import { asyncHandler } from '../../common/http';
 import { actorOf } from '../../common/request';
@@ -32,7 +32,7 @@ export const auditQuery = z
  */
 export class AuditQueryService {
   async search(actor: AuthContext, q: z.output<typeof auditQuery>) {
-    const filter: FilterQuery<IAuditLog> = { collegeId: actor.collegeId };
+    const filter: QueryFilter<IAuditLog> = { collegeId: actor.collegeId };
     if (q.action) filter.action = q.action;
     else if (q.actionPrefix) filter.action = { $regex: `^${escapeRegex(q.actionPrefix)}` }; // anchored and escaped: user input is never a pattern
     if (q.actorId) filter.actorId = q.actorId;

@@ -1,4 +1,6 @@
 name: Security
+permissions:
+  contents: read
 on:
   pull_request:
   push:
@@ -23,3 +25,5 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false' # the findings are in the job summary; commenting on the PR needs extra permissions
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'true'

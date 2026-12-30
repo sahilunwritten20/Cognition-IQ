@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "e2e"
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
@@ -12,9 +13,13 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "test": "npm run test -w server && npm run test -w client",
     "build": "npm run build -w server && npm run build -w client",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:e2e": "npm run test -w e2e"
   },
   "devDependencies": {
     "prettier": "^3.3.3"
+  },
+  "dependencies": {
+    "gitleaks": "^1.0.0"
   }
 }

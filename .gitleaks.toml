@@ -1,0 +1,10 @@
+title = "Cognition IQ secret scanning"
+
+[extend]
+useDefault = true
+
+# The end-to-end tests sign in to an IN-MEMORY database that is created and thrown away on every run, with fixed fake passwords such as
+# "Student-Pass-2026". They protect nothing. Only values of exactly this shape are allowed; anything else that looks like a secret still fails the build.
+[allowlist]
+description = "Fake passwords of the in-memory end-to-end test accounts"
+regexes = ['''^[A-Za-z0-9]+-Pass-2026[-A-Za-z0-9]*$''']

@@ -1,4 +1,4 @@
-import { Types, type FilterQuery } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import type { AuthContext } from '../../common/auth';
 import { AppError, Errors } from '../../common/errors';
 import { toCsv } from '../../common/csv';
@@ -60,7 +60,7 @@ export class ResultsService {
   }
 
   private async quizFor(actor: AuthContext, id: string, access: 'read' | 'write'): Promise<QuizDoc> {
-    const filter: FilterQuery<IQuiz> = { _id: id, collegeId: actor.collegeId };
+    const filter: QueryFilter<IQuiz> = { _id: id, collegeId: actor.collegeId };
     if (actor.role === 'TEACHER') {
       filter.createdBy = actor.userId;
     } else if (access === 'read' && actor.role === 'HOD') {
@@ -77,7 +77,7 @@ export class ResultsService {
   // ------------------------------------------------------------------ the results table
   /** Every enrolled student with where they stand: the roster reconciliation (not started / in progress / submitted). */
   private async collect(quiz: QuizDoc) {
-    const filter: FilterQuery<IEnrollment> = {
+    const filter: QueryFilter<IEnrollment> = {
       collegeId: quiz.collegeId,
       academicYearId: quiz.academicYearId,
       $or: quiz.targets.map((t) => ({ classId: t.classId, divisionId: t.divisionId })),

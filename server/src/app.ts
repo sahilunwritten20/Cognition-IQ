@@ -27,40 +27,22 @@ export function createApp({ logger, clientOrigin, checks, mount, trustProxyHops 
   app.set('trust proxy', trustProxyHops);
 
   app.use(requestId);
-app.use((req, res, next) => {
-  const start = process.hrtime.bigint();
+  app.use((req, res, next) => {
+    // One counter and one histogram per request, labelled by the route PATTERN (never the real URL: no ids, no cardinality explosion).
+    const start = process.hrtime.bigint();
+    res.on('finish', () => {
+      if (req.path === '/metrics') return;
+      const metricBaseUrl =
+  (res.locals as { metricBaseUrl?: string }).metricBaseUrl ?? req.baseUrl;
 
-  res.on('finish', () => {
-    if (req.path === '/metrics') return;
-
-    const routePath = req.route
-      ? String((req.route as { path: unknown }).path)
-      : undefined;
-
-    const capturedPrefix = res.locals.metricRoutePrefix;
-
-    const prefix = typeof capturedPrefix === 'string'
-      ? capturedPrefix
-      : req.baseUrl;
-
-    const pattern = routePath
-      ? `${prefix}${routePath}`.replace(/(.)\/$/, '$1')
-      : 'unmatched';
-
-    metrics.httpRequests.inc({
-      method: req.method,
-      route: pattern,
-      status: String(res.statusCode),
+const pattern = req.route
+  ? `${metricBaseUrl}${String((req.route as { path: unknown }).path)}`.replace(/(.)\/$/, '$1')
+  : 'unmatched';
+      metrics.httpRequests.inc({ method: req.method, route: pattern, status: String(res.statusCode) });
+      metrics.httpDuration.observe({ method: req.method, route: pattern }, Number(process.hrtime.bigint() - start) / 1e9);
     });
-
-    metrics.httpDuration.observe(
-      { method: req.method, route: pattern },
-      Number(process.hrtime.bigint() - start) / 1e9,
-    );
+    next();
   });
-
-  next();
-});
   app.use(
     pinoHttp({
       logger,
@@ -73,8 +55,10 @@ app.use((req, res, next) => {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  app.use(healthRouter(checks));
-  if (metricsToken) {
+app.use(healthRouter(checks));
+
+// Do not register the route at all unless metrics are explicitly enabled.
+if (metricsToken) {
   app.get('/metrics', metricsHandler(metricsToken));
 }
 

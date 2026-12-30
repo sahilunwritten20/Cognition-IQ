@@ -4,7 +4,7 @@ import { takeBootstrap } from '../app/bootstrap';
 import { messageOf } from '../app/errors';
 import { Link } from '../app/router';
 import { safeStorage } from '../app/storage';
-import { AutosaveEngine, type EnginePorts, type EngineSnapshot, type PendingValues } from '../core/autosave';
+import { AutosaveEngine, DEFAULT_CONFIG, type EngineConfig, type EnginePorts, type EngineSnapshot, type PendingValues } from '../core/autosave';
 import { BackupStore } from '../core/backup';
 import { ServerClock } from '../core/clock';
 import { formatCountdown } from '../core/format';
@@ -68,7 +68,8 @@ function ConfirmDialog({ answered, total, onCancel, onConfirm }: { answered: num
   );
 }
 
-export function ExamPage({ attemptId }: { attemptId: string }) {
+/** `config` exists for tests (a short debounce); the app always uses the defaults. */
+export function ExamPage({ attemptId, config }: { attemptId: string; config?: Partial<EngineConfig> }) {
   const backup = useMemo(() => new BackupStore(safeStorage()), []);
   const clock = useMemo(() => new ServerClock(), []);
   const engineRef = useRef<AutosaveEngine | null>(null);
@@ -76,6 +77,7 @@ export function ExamPage({ attemptId }: { attemptId: string }) {
   const timeUpHandled = useRef(false);
   const submitting = useRef(false);
   const endedByTime = useRef(false);
+  const configRef = useRef(config); // read once per load: an inline object from a test must not re-trigger loading
 
   const [reloadKey, setReloadKey] = useState(0);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -139,7 +141,7 @@ export function ExamPage({ attemptId }: { attemptId: string }) {
           markEnded('Your exam has ended', code === 'TIME_UP' ? 'Time is up. The answers saved so far have been submitted.' : 'This attempt has already been submitted.');
         },
       };
-      engineRef.current = new AutosaveEngine(ports, { lastSeq: resp.attempt.lastSeq, pending: pendingInit });
+      engineRef.current = new AutosaveEngine(ports, { lastSeq: resp.attempt.lastSeq, pending: pendingInit }, configRef.current ? { ...DEFAULT_CONFIG, ...configRef.current } : DEFAULT_CONFIG);
       setLive(resp);
       setAnswers(merged);
       setEndsAt(resp.attempt.endsAt);
