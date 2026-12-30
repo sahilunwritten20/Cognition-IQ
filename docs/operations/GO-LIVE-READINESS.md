@@ -19,7 +19,7 @@ Call it ready only when agreed requirements are implemented, security and reliab
 |---|---|---|---|---|
 | Client and API build from a clean checkout | `scripts\verify-all.ps1` (npm ci, typecheck, lint, test, build); `.github/workflows/ci.yml` | Server VERIFIED; client build BUILT | Tech lead | |
 | Auth, permission matrix and response allow-list tests pass | `server/tests/security.test.ts` (route sweeps), `auth.test.ts`, module tests; `client/tests/static.test.ts` | Server VERIFIED (745 tests at Step 9); client BUILT | Tech lead | |
-| Academic setup, imports, assignments, question and quiz flows work | Server module tests, `e2e.test.ts` (API, all roles); browser: `e2e/tests/teacher-journey.spec.ts` | API VERIFIED; browser BUILT | Tech lead | |
+| Academic setup, imports, assignments, question and quiz flows work | Server module tests, `e2e.test.ts` (API, all roles); browser: `e2e/tests/admin-journey.spec.ts`, `teacher-journey.spec.ts`; manual: `ADMIN_APP_QA.md`, `TEACHER_APP_QA.md` | API VERIFIED; screens and browser BUILT | Tech lead | |
 | Start, snapshot, autosave, resume, deadline, sweeper, submit and grading work | `attempts.test.ts`, `e2e.test.ts`; `client/tests` (autosave engine, exam screen); `e2e/tests/student-exam.spec.ts` | API VERIFIED; client and browser BUILT | Tech lead | |
 | Monitoring and recovery actions are audited | `monitor.test.ts` (extend, reopen, emergency close, audit viewer); `metrics-endpoint.test.ts` (audit-failure counter) | VERIFIED (monitor); BUILT (metrics) | Tech lead | |
 

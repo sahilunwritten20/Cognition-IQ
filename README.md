@@ -1,12 +1,7 @@
 # Cognition IQ
 
 Secure college-wide quiz and exam platform. See the Master Execution Guide v2.0 for the plan.
-Status: **Step 12 - teacher and HOD web app, quality gates and operations** (browser tests, monitoring and alerts, go-live tracker, pilot plan). Admin screens: Step 13.
-
-Status: **Step 12 - teacher and HOD web app** (question bank, quiz builder, live monitor with recovery controls, results and corrections). Admin screens: Step 13.
-
-Status: **Step 11 - student web app** (sign-in, exam with autosave and a device copy, results). Teacher and admin screens: Steps 12-13.
-
+Status: **Step 13 - administrator web app** (people, college structure, assignments, enrolments, student imports with one-time passwords, audit log). All three role apps are now built.
 
 ## Prerequisites
 Node 20+, Docker (for local MongoDB + Redis). The first `npm test` downloads a MongoDB binary
@@ -47,9 +42,11 @@ Metrics, alert rules and what they mean: `docs/operations/MONITORING.md` (`METRI
 ## Tests in a browser
 Logic, screen and browser tests, and the accessibility scan: `docs/operations/E2E_TESTING.md` (`npm run test:e2e`).
 
+## Administrator web app
+Screens, rules and the setup order: `docs/architecture/ADMIN_APP.md`. Manual checklist: `docs/operations/ADMIN_APP_QA.md`. People can be searched on the server by `GET /api/v1/admin/users?q=` (matched literally).
+
 ## Teacher and HOD web app
 Screens, rules and the correction flow: `docs/architecture/TEACHER_APP.md`. Manual checklist: `docs/operations/TEACHER_APP_QA.md`.
-
 
 ## Student web app
 Architecture, what happens in every failure (refresh, outage, extension, two tabs, time up): `docs/architecture/STUDENT_APP.md`.

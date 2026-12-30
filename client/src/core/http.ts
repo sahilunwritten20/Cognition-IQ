@@ -35,7 +35,7 @@ export interface RequestOptions {
   auth?: boolean;
   /** 'text' for downloads such as a CSV export (errors are still the JSON envelope). */
   as?: 'json' | 'text';
-  /** Overrides the default JSON request content type. */
+  /** With a string body: send it as-is with this Content-Type (a CSV upload) instead of JSON. */
   contentType?: string;
 }
 
@@ -110,27 +110,17 @@ export class HttpClient {
   }
 
   private async send<T>(method: string, path: string, opts: RequestOptions): Promise<T> {
-const headers: Record<string, string> = {
-  'X-Requested-With': 'cognition-iq',
-  Accept: 'application/json',
-};
-
-let body: BodyInit | undefined;
-
-if (opts.body !== undefined) {
-  const contentType = opts.contentType ?? 'application/json';
-  headers['Content-Type'] = contentType;
-
-  if (contentType === 'application/json') {
-    body = JSON.stringify(opts.body);
-  } else if (typeof opts.body === 'string') {
-    body = opts.body;
-  } else {
-    throw new TypeError(
-      `Request body must be a string when content type is "${contentType}".`,
-    );
-  }
-}
+    const headers: Record<string, string> = { 'X-Requested-With': 'cognition-iq', Accept: 'application/json' };
+    let body: string | undefined;
+    if (opts.body !== undefined) {
+      if (typeof opts.body === 'string' && opts.contentType) {
+        headers['Content-Type'] = opts.contentType;
+        body = opts.body;
+      } else {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify(opts.body);
+      }
+    }
     if (opts.auth !== false && this.token) headers.Authorization = `Bearer ${this.token}`;
 
     const ctrl = new AbortController();

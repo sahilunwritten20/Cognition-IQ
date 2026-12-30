@@ -17,6 +17,7 @@ import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 
 // Teacher and HOD screens are a separate chunk: students never download them.
 const TeacherRoutes = lazy(() => import('./routes/TeacherRoutes'));
+const AdminRoutes = lazy(() => import('./routes/AdminRoutes'));
 
 function Unreachable({ path }: { path: string }) {
   const auth = useAuth();
@@ -81,6 +82,19 @@ function Screens() {
         }
       >
         <TeacherRoutes path={path} />
+      </Suspense>
+    );
+  }
+  if (auth.user?.role === 'SUPER_ADMIN') {
+    return (
+      <Suspense
+        fallback={
+          <Layout title="Loading" minimal>
+            <Spinner label="Loading..." />
+          </Layout>
+        }
+      >
+        <AdminRoutes path={path} />
       </Suspense>
     );
   }

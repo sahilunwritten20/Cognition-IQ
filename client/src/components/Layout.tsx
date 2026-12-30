@@ -46,6 +46,16 @@ export function Layout({ title, minimal = false, children }: { title: string; mi
                   {nav('/', 'My quizzes')}
                   {nav('/results', 'My results')}
                 </>
+              ) : user.role === 'SUPER_ADMIN' ? (
+                <>
+                  {nav('/', 'Home')}
+                  {nav('/users', 'People')}
+                  {nav('/structure', 'College structure')}
+                  {nav('/assignments', 'Assignments')}
+                  {nav('/enrollments', 'Enrolments')}
+                  {nav('/imports', 'Imports')}
+                  {nav('/audit', 'Audit log')}
+                </>
               ) : (
                 <>
                   {nav('/', user.role === 'TEACHER' ? 'My quizzes' : 'Quizzes')}

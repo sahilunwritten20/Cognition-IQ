@@ -13,7 +13,7 @@ students never download them (enforced by `client/tests/static.test.ts`).
 | `/quizzes/:id/monitor` | **Live monitor** | yes (+ actions) | read-only |
 | `/quizzes/:id/results` | Results: summary, table, CSV, release/take back, visibility, **correct the marking** | yes | read + CSV |
 | `/quizzes/:id/attempts/:attemptId` | One student's answers against the key, grading history | yes | read |
-SUPER_ADMIN screens are Step 13. HOD and administrators first meet the **two-factor setup** screen (mandatory); after enabling it they sign in again with the code.
+The administrator screens are in `docs/architecture/ADMIN_APP.md`. HOD and administrators first meet the **two-factor setup** screen (mandatory); after enabling it they sign in again with the code.
 
 ## Rules the screens follow
 - **The server is the authority.** Forms mirror its rules (`core/questionForm.ts`, `core/quizForm.ts`) only to save a round trip and explain problems early. Every server refusal is shown in plain words; field-level validation details are mapped back to the fields.

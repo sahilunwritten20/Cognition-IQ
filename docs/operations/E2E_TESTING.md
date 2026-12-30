@@ -17,7 +17,7 @@ cd ..
 npm run test:e2e                        # starts the API and the client by itself, runs everything, writes e2e/playwright-report
 npm run report -w e2e                   # opens the report (screenshots and traces of any failure)
 ```
-The API for these tests is `server/tests/e2e-server.ts`: the real application, an **in-memory database** and fixed accounts (`e2e.teacher`, `e2e.s1`, `e2e.s2`, `e2e.s3`, `e2e.new`).
+The API for these tests is `server/tests/e2e-server.ts`: the real application, an **in-memory database** and fixed accounts (`e2e.teacher`, `e2e.s1`, `e2e.s2`, `e2e.s3`, `e2e.new`, and two administrators: `e2e.admin` with two-factor already on and `e2e.admin2` without it).
 Nothing outside your computer is touched. **Stop any `npm run dev` servers on ports 4000 and 5173 first** (the tests reuse a running server locally, and the sign-in tests assume a freshly seeded database).
 `LOAD_TEST_MODE` is on in this server only so that one machine is not rate limited per IP.
 
@@ -25,7 +25,8 @@ Nothing outside your computer is touched. **Stop any `npm run dev` servers on po
 - **auth**: wrong password, session surviving a refresh, sign-out, forced password change that cannot be skipped.
 - **student-exam** (desktop and a phone-sized browser): full exam and score; refresh in the middle (answers back, timer not restarted); lost connection then recovery, verified from the server's side; teacher-added time appearing on the timer; the teacher closing the exam; time running out (one real minute) submitting the saved answers.
 - **teacher-journey**: write a question, see the editor refuse a bad one, build a quiz with the "what is still missing" list, publish, a student starts, the monitor shows them working, extra time with a reason, the student submits, close, release results, the student sees the review, CSV download with the byte-order mark.
-- **a11y**: an automated WCAG 2.1 A/AA scan of the sign-in page, every main student screen (list, start, exam, submit dialog) and every main teacher screen. Serious and critical findings fail the run; the rest are listed in the report's annotations.
+- **admin-journey** and **two-factor**: an administrator enrols two-factor from scratch and signs in with the code; then adds, renames and archives a department, creates a teacher (the temporary password appears once and forces a change), searches people, assigns the teacher, imports a class list (the bad row is refused, the good ones are created, the passwords download once and a new student must change theirs), corrects an enrolment, checks the audit log contains no password, and scans every administrator screen.
+- **a11y**: an automated WCAG 2.1 A/AA scan of the sign-in page, every main student screen (list, start, exam, submit dialog), every main teacher screen and (inside the admin journey) every administrator screen. Serious and critical findings fail the run; the rest are listed in the report's annotations.
 
 ## What they do not cover (still manual)
 Real screen readers (the scan finds about a third of accessibility problems), real phones on real networks, a HOD's two-factor sign-in (covered by component tests and the manual checklists), the college's own data, and load (`LOAD_TESTING.md`).

@@ -43,6 +43,12 @@ describe('client security guards', () => {
     }
   });
 
+  it('administrator screens are loaded separately too', () => {
+    const app = files.find((f) => f.rel === 'App.tsx')?.code ?? '';
+    expect(/lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/routes\/AdminRoutes['"]/.test(app)).toBe(true);
+    expect(/from ['"]\.\/routes\/AdminRoutes['"]/.test(app)).toBe(false);
+  });
+
   it('teacher screens are loaded separately, so students never download them', () => {
     const app = files.find((f) => f.rel === 'App.tsx')?.code ?? '';
     expect(/lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/routes\/TeacherRoutes['"]\)/.test(app)).toBe(true);

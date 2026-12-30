@@ -88,6 +88,7 @@ function useStructureList<T>(loader: (p: Record<string, string | number | boolea
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, showArchived, page, version]);
   return { data, error, page, setPage };
 }
